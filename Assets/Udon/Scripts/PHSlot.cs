@@ -158,10 +158,17 @@ public class PHSlot : UdonSharpBehaviour
     // (8 x 13 = 104, 7 x 13 = 91), so the counts are exact. Worked out from the disguise the hider has when the dart
     // arrives, on the hider's own client (TakeHit), so changing disguise while it flies gains nothing.
     public const int HIDER_HEALTH = 100;
+    // the disguise's size class: 0 small, 1 medium, 2 large, 3 largest (the shields over the health bar, PHView)
+    public int SizeClass()
+    {
+        if (def < 0 || game == null || game.gen == null || def >= game.gen.defDisguise.Length) return 1;
+        return Mathf.Clamp(game.gen.defDisguise[def] - 1, 0, 3);
+    }
+
     public int HitDamage(int damage)
     {
         if (def < 0 || game == null || game.gen == null || def >= game.gen.defDisguise.Length) return damage;
-        int cls = Mathf.Clamp(game.gen.defDisguise[def] - 1, 0, 3);
+        int cls = SizeClass();
         int num = cls == 0 ? 2 : (cls == 2 ? 2 : 1), den = cls == 2 ? 3 : (cls == 3 ? 2 : 1);
         return (damage * num + den - 1) / den;
     }
