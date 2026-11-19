@@ -1,0 +1,24 @@
+string Shoot(int def, string tag, int seed){
+  ClearWires(); Disguise(def);
+  Vector3 at, wdir; if (!Spot(seed, out at, out wdir)) return tag + ": no spot\n";
+  var ub = UB("PHHiderBody"); ub.SetProgramVariable("pos", at); ub.SetProgramVariable("yaw", 0f);
+  var s = MySlot(); s.SetProgramVariable("propPos", at); s.SetProgramVariable("propYaw", 0f);
+  var gen = UB("MapGenUdon"); float h = ((int[])gen.GetProgramVariable("defSy"))[def] / 1000f;
+  float eyeH = Mathf.Clamp(Mathf.Round(0.9f * h / 0.05f) * 0.05f, 0.25f, 2.0f); if (h > 2.5f) eyeH = 1.6f;
+  Vector3 eye = at + Vector3.up * eyeH; Vector3 fwd = (wdir + Vector3.down * Mathf.Tan(55f * Mathf.Deg2Rad)).normalized;
+  // the prop's own instance, for its meshes
+  var pf = (GameObject[])UB("MapBuilderUdon").GetProgramVariable("propPrefabs"); var inst = UnityEngine.Object.Instantiate(pf[def]); inst.transform.SetPositionAndRotation(at, Quaternion.identity);
+  foreach (var c in inst.GetComponentsInChildren<Collider>(true)) c.enabled = false; foreach (var r in inst.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+  int edges, tris; var ma = FeatureEdges(inst.transform, 0.012f, 40f, out edges, out tris);
+  var A = WireGO("wireA", ma); A.transform.SetPositionAndRotation(at, Quaternion.identity);
+  string r1 = FP("wire_A_" + tag, eye, fwd);
+  string extra = "";
+  if (tag == "table") { UnityEngine.Object.DestroyImmediate(A); int e2, t2; var mt = FeatureEdges(inst.transform, 0.025f, 40f, out e2, out t2); var AT = WireGO("wireAT", mt); AT.transform.SetPositionAndRotation(at, Quaternion.identity); FP("wire_A_thick_table", eye, fwd); UnityEngine.Object.DestroyImmediate(AT);
+    var outline = (Transform)UB("PHView").GetProgramVariable("outline"); FP("wire_current_table", eye, fwd); extra = " outlineOn=" + outline.gameObject.activeInHierarchy; }
+  else UnityEngine.Object.DestroyImmediate(A);
+  // variant B: the fitted boxes
+  var mn = (Vector3[])ub.GetProgramVariable("shapeMin"); var mx = (Vector3[])ub.GetProgramVariable("shapeMax"); int n = (int)ub.GetProgramVariable("shapeN");
+  var B = WireGO("wireB", BoxEdges(mn, mx, n, 0.012f)); B.transform.SetPositionAndRotation(at, Quaternion.identity);
+  FP("wire_B_" + tag, eye, fwd); UnityEngine.Object.DestroyImmediate(B); UnityEngine.Object.DestroyImmediate(inst);
+  return tag + " def" + def + " at " + at.ToString("F1") + " eye " + eyeH + " A edges=" + edges + " (of " + tris + " tris) B boxes=" + n + " (" + n * 12 + " edges)" + extra + "\n";
+}

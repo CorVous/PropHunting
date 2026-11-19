@@ -1,0 +1,9 @@
+string FP(string name, Vector3 eye, Vector3 fwd){
+  var go = new GameObject("TEST_fpcam"); var cam = go.AddComponent<Camera>(); var main = Camera.main;
+  cam.CopyFrom(main); cam.targetTexture = null; cam.nearClipPlane = 0.02f;
+  go.transform.position = eye; go.transform.rotation = Quaternion.LookRotation(fwd);
+  var rt = new RenderTexture(1280, 720, 24); cam.targetTexture = rt; cam.Render();
+  RenderTexture.active = rt; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply(); RenderTexture.active = null;
+  System.IO.File.WriteAllBytes("D:/VRChat Worlds/PropHunting/Tools/shots/" + name + ".png", tex.EncodeToPNG());
+  cam.targetTexture = null; rt.Release(); UnityEngine.Object.DestroyImmediate(go); return name;
+}

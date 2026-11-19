@@ -1,0 +1,7 @@
+VRC.Udon.UdonBehaviour UB(string n){ foreach (var u in UnityEngine.Object.FindObjectsOfType<VRC.Udon.UdonBehaviour>()) if (u.programSource != null && u.programSource.name == n) return u; return null; }
+VRC.Udon.UdonBehaviour MySlot(){ foreach (var u in UnityEngine.Object.FindObjectsOfType<VRC.Udon.UdonBehaviour>()) if (u.programSource != null && u.programSource.name == "PHSlot" && (bool)u.GetProgramVariable("hiding")) return u; return null; }
+string Stat(){ var s = MySlot(); var v = UB("PHView"); var cam = GameObject.Find("PipCamera").transform.position;
+  return "def=" + s.GetProgramVariable("def") + " pos=" + s.GetProgramVariable("propPos") + " yaw=" + s.GetProgramVariable("propYaw") + " hidden=" + v.GetProgramVariable("cutHidden") + " want=" + v.GetProgramVariable("cutWant") + " amt=" + v.GetProgramVariable("cutAmt") + " cut=" + Shader.GetGlobalVector("_UdonPHCut") + " cam=" + cam + " phase=" + UB("PHGame").GetProgramVariable("phase"); }
+void Disguise(int d){ var s = MySlot(); s.SetProgramVariable("def", d); s.SetProgramVariable("lastDef", d); var b = UB("PHHiderBody"); b.SetProgramVariable("__1_def__param", d); b.SetProgramVariable("__0_def__param", d); b.SendCustomEvent("__0_SetProp"); }
+void MoveTo(Vector3 p){ var b = UB("PHHiderBody"); b.SetProgramVariable("pos", p); }
+Collider MatAt(Vector3 p){ foreach (var go in UnityEngine.Object.FindObjectsOfType<GameObject>()) if (go.name.StartsWith("222_k_doormat") && (go.transform.position - p).sqrMagnitude < 0.05f) return go.GetComponentInChildren<Collider>(); return null; }
