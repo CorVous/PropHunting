@@ -1,0 +1,11 @@
+Vector3 at = SessionState.GetVector3("w2_at", Vector3.zero), wd = SessionState.GetVector3("w2_wd", Vector3.forward);
+int def = DEF; string tag = "TAG";
+float h = ((int[])UB("MapGenUdon").GetProgramVariable("defSy"))[def] / 1000f; float eyeH = Mathf.Clamp(Mathf.Round(0.9f * h / 0.05f) * 0.05f, 0.25f, 2.0f);
+var pf = (GameObject[])UB("MapBuilderUdon").GetProgramVariable("propPrefabs"); var inst = UnityEngine.Object.Instantiate(pf[def]); inst.transform.SetPositionAndRotation(at, Quaternion.identity);
+foreach (var c in inst.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+int edges; var mesh = FeatureEdges(inst.transform, 40f, out edges); UnityEngine.Object.DestroyImmediate(inst);
+var outline = ((Transform)UB("PHView").GetProgramVariable("outline")).gameObject;
+ClearWires(); var go = WireGO("wire", mesh, 10000f); go.transform.position = at; outline.SetActive(false);
+Vector3 eye = at + Vector3.up * eyeH + Vector3.down * 0.02f;   // a VR head sits a little off the set eye height
+FP("wire2_a_" + tag + "_vr_ahead", eye, -wd, 1024, 1024, 100); FP("wire2_a_" + tag + "_vr_down", eye, (-wd + Vector3.down).normalized, 1024, 1024, 100);
+ClearWires(); outline.SetActive(true); return "ok " + tag;

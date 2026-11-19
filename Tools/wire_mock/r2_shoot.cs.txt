@@ -1,0 +1,19 @@
+Vector3 at = SessionState.GetVector3("w2_at", Vector3.zero), wd = SessionState.GetVector3("w2_wd", Vector3.forward), other = SessionState.GetVector3("w2_other", Vector3.zero);
+int def = DEF; string tag = "TAG";
+float h = ((int[])UB("MapGenUdon").GetProgramVariable("defSy"))[def] / 1000f; float eyeH = Mathf.Clamp(Mathf.Round(0.9f * h / 0.05f) * 0.05f, 0.25f, 2.0f); if (h > 2.5f) eyeH = 1.6f;
+var pf = (GameObject[])UB("MapBuilderUdon").GetProgramVariable("propPrefabs"); var inst = UnityEngine.Object.Instantiate(pf[def]); inst.transform.SetPositionAndRotation(at, Quaternion.identity);
+foreach (var c in inst.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+int edges; var mesh = FeatureEdges(inst.transform, 40f, out edges); UnityEngine.Object.DestroyImmediate(inst);
+var outline = ((Transform)UB("PHView").GetProgramVariable("outline")).gameObject;
+Vector3 eye = at + Vector3.up * eyeH; Vector3 ahead = -wd; Vector3 down = (ahead + Vector3.down).normalized;
+Vector3 tw = ((other - at).normalized + wd).normalized; Vector3 twd = (tw + Vector3.down).normalized;
+string r = tag + " h=" + h + " eye=" + eyeH + " edges=" + edges + ":";
+foreach (var v in new[] { "a", "b", "c" }) {
+  ClearWires(); var go = WireGO("wire", mesh, v == "b" ? at.y + 0.6f * h : 10000f); go.transform.position = at;
+  outline.SetActive(v == "c");
+  FP("wire2_" + v + "_" + tag + "_ahead", eye, ahead, 1280, 720, 0); FP("wire2_" + v + "_" + tag + "_down", eye, down, 1280, 720, 0);
+  if (WALL) { FP("wire2_" + v + "_" + tag + "_wall_ahead", eye, tw, 1280, 720, 0); FP("wire2_" + v + "_" + tag + "_wall_down", eye, twd, 1280, 720, 0); }
+  r += " " + v;
+}
+ClearWires(); outline.SetActive(true);
+return r;

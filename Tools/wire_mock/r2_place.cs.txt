@@ -1,0 +1,9 @@
+ClearWires(); Disguise(DEF);
+Vector3 at, wd; if (!Spot(SEED, out at, out wd)) return "no spot";
+var ub = UB("PHHiderBody"); ub.SetProgramVariable("pos", at); ub.SetProgramVariable("yaw", 0f);
+var s = MySlot(); s.SetProgramVariable("propPos", at); s.SetProgramVariable("propYaw", 0f);
+// the nearest other prop, for the wall shot
+Vector3 other = at - wd; float best = 9f;
+foreach (var col in Physics.OverlapSphere(at + Vector3.up * 0.5f, 2.2f, 1 << 11)) if (col.name.Contains("(Clone)") && !col.name.StartsWith("Hider")) { var c = col.bounds.center; c.y = at.y; float d = (c - at).magnitude; if (d > 0.3f && d < best) { best = d; other = c; } }
+SessionState.SetVector3("w2_at", at); SessionState.SetVector3("w2_wd", wd); SessionState.SetVector3("w2_other", other);
+return "def " + DEF + " at " + at.ToString("F2") + " wall " + wd + " other " + other.ToString("F2") + " (" + best.ToString("F2") + " m)";
