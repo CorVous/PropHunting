@@ -152,11 +152,25 @@ public class PHSlot : UdonSharpBehaviour
 
     // a dart from a hunter (sent to the owner). Returns nothing: the owner's synced figures say what happened.
     // (only during the hunt: a dart still on its way when the round ended does not catch anyone in the reveal)
+    // Every hider has 100 health (Cor); the size of the disguise scales what a dart takes: small x2, medium x1, large
+    // x2/3, largest x1/2, so 2, 4, 6 and 8 darts catch them (25 a dart; the endgame's doubled darts halve those).
+    // Whole numbers, rounded up: 17 a dart for a large prop (6 x 17 = 102, 5 x 17 = 85) and 13 for the largest
+    // (8 x 13 = 104, 7 x 13 = 91), so the counts are exact. Worked out from the disguise the hider has when the dart
+    // arrives, on the hider's own client (TakeHit), so changing disguise while it flies gains nothing.
+    public const int HIDER_HEALTH = 100;
+    public int HitDamage(int damage)
+    {
+        if (def < 0 || game == null || game.gen == null || def >= game.gen.defDisguise.Length) return damage;
+        int cls = Mathf.Clamp(game.gen.defDisguise[def] - 1, 0, 3);
+        int num = cls == 0 ? 2 : (cls == 2 ? 2 : 1), den = cls == 2 ? 3 : (cls == 3 ? 2 : 1);
+        return (damage * num + den - 1) / den;
+    }
+
     [NetworkCallable]
     public void TakeHit(int damage, int shooterPlayerId)
     {
         if (!IsMine || caught || def < 0 || game.phase != PHGame.PH_HUNT) return;
-        health -= damage;
+        health -= HitDamage(damage);
         if (health <= 0)
         {
             health = 0;
