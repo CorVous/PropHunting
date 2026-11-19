@@ -136,7 +136,12 @@ public class PHLocal : UdonSharpBehaviour
                 string result = role == PHGame.ROLE_NONE ? "" : ((role == PHGame.ROLE_HIDER) == game.hidersWin ? "you_win" : "game_over");
                 if (game.timeUp) PlayThen("time_over", 0.8f, result, 0.8f);
                 else if (result != "") sound.Play(result, 0.8f);
-                SetFrozen(true);
+                // the reveal (Cor): every hider's prop stays where it is, highlighted through walls (PHSlot), and
+                // everyone is out of the seats, walking as themselves, until the lobby (PHGame.ROUND_END, 30 s)
+                if (body.active) body.frozen = true;
+                if (s != null) s.LeaveSeatForReveal();
+                RestoreEye();
+                SetFrozen(false);
                 Say((game.hidersWin ? "Hiders win. " : "Hunters win. ") + game.endReason, 10f);
                 break;
         }

@@ -90,7 +90,7 @@ public class PHGame : UdonSharpBehaviour
     readonly float[] hidePhase = { 35f, 40f, 45f, 50f };
     readonly float[] huntPhase = { 180f, 210f, 240f, 270f };
     readonly float[] roundLengthFactor = { 0.75f, 1f, 1.5f };
-    public const float BRIEF = 8f, ROUND_END = 12f, ENDGAME_AT = 45f, LOADING_TIMEOUT = 120f;
+    public const float BRIEF = 8f, ROUND_END = 30f, ENDGAME_AT = 45f, LOADING_TIMEOUT = 120f;
 
     int builtRound = -1, genRound = -1;
     [System.NonSerialized] public bool building;   // a map is being generated or built
@@ -547,6 +547,7 @@ public class PHGame : UdonSharpBehaviour
     // round starts (round goes up then)
     [UdonSynced] public int failedRound = -1;
     public GameObject failNotice;
+    public Material revealMat;   // the END reveal's highlight of the hiders' props (PHSlot.MakeRevealCopy; WorldSceneBuilder)
     void FailNotice()
     {
         if (failNotice == null) return;

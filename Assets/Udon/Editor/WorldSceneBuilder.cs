@@ -226,6 +226,7 @@ public static class WorldSceneBuilder
             slots[i] = slot;
         }
         game.slots = slots;
+        game.revealMat = Mat2("Reveal", Shader.Find("PropHunt/Reveal"));   // the END reveal's striped highlight (PHSlot)
 
         var knocksRoot = new GameObject("Knocks");
         knocksRoot.transform.SetParent(gameGo.transform, false);
