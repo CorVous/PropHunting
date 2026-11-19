@@ -787,6 +787,7 @@ public class PHHiderBody : UdonSharpBehaviour
         if (delta.sqrMagnitude > 1e-10f)
         {
             Vector3 start = pos;
+            bool fitStart = mask != 0 && !narrow && Fits(start, BoxYaw());
             SlideMove(delta, wasGrounded);
             // (also when squeezing but out of the gap, as the narrow box: back into the doorway it came through, or on
             // into the next)
@@ -850,6 +851,11 @@ public class PHHiderBody : UdonSharpBehaviour
                     if (!tried && !CornerAssist(start, dir, len, wasGrounded)) { caFailPos = start; caFailYaw = yaw; caFailDir = dir; caFailLeft = FAIL_HOLD; }
                 }
             }
+            // A move does not end inside what the prop was clear of before it: a sidestep at a stair's foot left a tall
+            // prop a few millimetres into the ramp (within the skin that casts and fits leave out), and from there no
+            // sweep saw the ramp, so it walked on into it and sank below the floor. It stays where it was, blocked; one
+            // already inside something is Unstick's (never trapped).
+            if (fitStart && !narrow && !Fits(pos, BoxYaw())) { pos = start; blocked = true; }
             if (mask != 0) Unstick(start, delta, dt);
             // a corrected prop makes its way back under the player while they move: alone, flat, no further than
             // they moved this step (or 1.5 m/s), as far as walls let it; the seat does not move from this
