@@ -9,6 +9,7 @@ using VRC.SDKBase.Editor.BuildPipeline;
 public class PrePublishCheck : IVRCSDKBuildRequestedCallback
 {
     public static bool Exporting;   // set by TestWorldBuilder while it exports the pilot world on purpose
+    public static bool Quiet;       // tests: no dialog
 
     public int callbackOrder => 0;
 
@@ -20,7 +21,7 @@ public class PrePublishCheck : IVRCSDKBuildRequestedCallback
         string msg = "This scene contains the test pilot (" + pilots[0].gameObject.name + "), which teleports players and starts rounds by itself.\n\n"
             + "Rebuild the scene with PropHunt > Build world scene, then build or upload again.";
         Debug.LogError("[PropHunt] Build refused: " + msg);
-        if (!Application.isBatchMode) EditorUtility.DisplayDialog("PropHunt: test pilot in the scene", msg, "OK");
+        if (!Application.isBatchMode && !Quiet) EditorUtility.DisplayDialog("PropHunt: test pilot in the scene", msg, "OK");
         return false;
     }
 }
