@@ -45,7 +45,7 @@ public class PHMiniMap : UdonSharpBehaviour
     // every hiding spot (Cor: where they stood still a little while, in the prop they hid as): slot * MAXS + k
     const int MAXS = 10;
     const float STAY_MIN = 5f;
-    int[] sDef, nStay; Vector3[] sPos; float[] sYaw, sDur;
+    int[] sDef, nStay, longestStay; Vector3[] sPos; float[] sYaw, sDur;
     [HideInInspector] public int buttonArg;   // PHButton: the slot + 1 of the name tag pressed
     float huntStart, nextSample;
     Vector3 origin;                      // the map's middle on the ground: the table's middle
@@ -67,7 +67,7 @@ public class PHMiniMap : UdonSharpBehaviour
         nameOf = new string[n]; caughtAt = new float[n]; catches = new int[n];
         dDef = new int[n * MAXD]; dTime = new float[n * MAXD]; dBestStill = new float[n * MAXD]; dBestPos = new Vector3[n * MAXD]; dBestYaw = new float[n * MAXD];
         still = new float[n]; stillAt = new Vector3[n]; stillDef = new int[n]; stillYaw = new float[n];
-        sDef = new int[n * MAXS]; nStay = new int[n]; sPos = new Vector3[n * MAXS]; sYaw = new float[n * MAXS]; sDur = new float[n * MAXS];
+        sDef = new int[n * MAXS]; nStay = new int[n]; longestStay = new int[n]; sPos = new Vector3[n * MAXS]; sYaw = new float[n * MAXS]; sDur = new float[n * MAXS];
         shownProp = new GameObject[n * MAXS];
         mapProp = new GameObject[MAX_MAP_PROPS]; mapUpper = new bool[MAX_MAP_PROPS];
         palette = new Color[] {
@@ -322,6 +322,7 @@ public class PHMiniMap : UdonSharpBehaviour
             builder.Hover(go, def, true);
             shownProp[x] = go;
         }
+        longestStay[i] = longest;
         Transform pin = pins[i];
         pin.localPosition = (longest >= 0 ? sPos[longest] : pts[i * MAXP + k - 1]) - origin;
         pin.gameObject.SetActive(true);
@@ -445,7 +446,9 @@ public class PHMiniMap : UdonSharpBehaviour
             {
                 GameObject go = shownProp[i * MAXS + j];
                 if (go == null) continue;
-                go.SetActive(mine && (upperOn || go.transform.localPosition.y <= UPPER_Y));
+                // everyone: each player's longest hide; one player alone: all of their hiding spots (Cor)
+                bool spot = solo == i || (solo < 0 && longestStay[i] == i * MAXS + j);
+                go.SetActive(spot && (upperOn || go.transform.localPosition.y <= UPPER_Y));
             }
         }
         for (int i = 0; i < nMapProp; i++) if (mapProp[i] != null) mapProp[i].SetActive(upperOn || !mapUpper[i]);
