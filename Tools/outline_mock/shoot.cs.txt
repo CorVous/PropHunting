@@ -1,0 +1,136 @@
+// Outline-only wireframe prototype: renders current cage vs outline in an isolated preview scene (Main.unity untouched).
+string OUT = @"C:\Users\qsjjt\AppData\Local\Temp\claude\42571e55bfe2e3ff\e6d6430c-4ac6-4cf7-b682-92ac9a5afa16\scratchpad\ow\tiles\";
+System.IO.Directory.CreateDirectory(OUT);
+string[] want = new string[] { NAMES };
+VRC.Udon.UdonBehaviour mb = null;
+foreach (var u in UnityEngine.Object.FindObjectsOfType<VRC.Udon.UdonBehaviour>(true)) if (u.programSource != null && u.programSource.name == "MapBuilderUdon") mb = u;
+if (mb == null) return "no MapBuilderUdon";
+var pf = (GameObject[])mb.GetProgramVariable("propPrefabs");
+var cages = (Mesh[])mb.GetProgramVariable("cageMeshes");
+if (pf == null || cages == null) { var px = UdonSharpEditor.UdonSharpEditorUtility.GetProxyBehaviour(mb); var ty = px.GetType(); pf = (GameObject[])ty.GetField("propPrefabs").GetValue(px); cages = (Mesh[])ty.GetField("cageMeshes").GetValue(px); }
+if (pf == null || cages == null) return "no prefabs/cages";
+var cageMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udon/Generated/PropCage.mat");
+var outShader = ShaderUtil.CreateShaderAsset(System.IO.File.ReadAllText(@"C:\Users\qsjjt\AppData\Local\Temp\claude\42571e55bfe2e3ff\e6d6430c-4ac6-4cf7-b682-92ac9a5afa16\scratchpad\ow\PropCageOutline.shader"));
+if (outShader == null || !outShader.isSupported) return "outline shader failed";
+var log = new System.Text.StringBuilder();
+var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+try {
+  // floor: a checker so lines read on light and dark
+  var chk = new Texture2D(2, 2); chk.SetPixels(new[] { new Color(0.55f, 0.53f, 0.5f), new Color(0.42f, 0.4f, 0.38f), new Color(0.42f, 0.4f, 0.38f), new Color(0.55f, 0.53f, 0.5f) }); chk.filterMode = FilterMode.Point; chk.Apply();
+  var floorMat = new Material(Shader.Find("Unlit/Texture")); floorMat.mainTexture = chk; floorMat.mainTextureScale = new Vector2(20, 20);
+  var floor = GameObject.CreatePrimitive(PrimitiveType.Quad); UnityEngine.Object.DestroyImmediate(floor.GetComponent<Collider>());
+  UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(floor, scene);
+  floor.transform.SetPositionAndRotation(new Vector3(0, -0.001f, 0), Quaternion.Euler(90, 0, 0)); floor.transform.localScale = Vector3.one * 10f; floor.GetComponent<MeshRenderer>().sharedMaterial = floorMat;
+  var lgo = new GameObject("sun"); UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(lgo, scene); var L = lgo.AddComponent<Light>(); L.type = LightType.Directional; L.intensity = 1.1f; lgo.transform.rotation = Quaternion.Euler(50, 30, 0);
+  var grey = new Material(Shader.Find("Standard")); grey.color = new Color(0.8f, 0.75f, 0.7f);
+  var depthSh = ShaderUtil.CreateShaderAsset("Shader \"Hidden/OWDepth\" { SubShader { Tags { \"Queue\"=\"Transparent-1\" } Pass { ZWrite On ColorMask 0 Cull Back Offset 1, 1 } } }");
+  var depthMat = new Material(depthSh); depthMat.renderQueue = 2999;
+  var camGo = new GameObject("cam"); UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(camGo, scene);
+  var cam = camGo.AddComponent<Camera>(); cam.scene = scene; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.62f, 0.72f, 0.82f); cam.nearClipPlane = 0.02f; cam.fieldOfView = 90f; cam.enabled = false;
+  int W = 1280, H = 720;
+  var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.antiAliasing = 4;
+  System.Action<string> Shot = (string name) => {
+    cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+    var tex = new Texture2D(W, H, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply(); RenderTexture.active = null;
+    System.IO.File.WriteAllBytes(OUT + name + ".png", tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+  };
+  foreach (string nm in want) {
+    int def = -1;
+    for (int d = 0; d < GenData.nDefs; d++) { int m = GenData.defModel[d]; if (m >= 0 && GenModels.Name[m] == nm && pf[d] != null && cages[d] != null) { def = d; break; } }
+    if (def < 0) { log.Append(nm + ": none; "); continue; }
+    // a bare copy (meshes only, no scripts or colliders: safe in Play mode)
+    var inst = new GameObject("prop"); UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(inst, scene);
+    inst.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, YAW, 0)); inst.transform.localScale = pf[def].transform.localScale;
+    var pinv = Matrix4x4.TRS(pf[def].transform.position, pf[def].transform.rotation, pf[def].transform.lossyScale).inverse;
+    foreach (var smf in pf[def].GetComponentsInChildren<MeshFilter>(true)) {
+      var smr = smf.GetComponent<MeshRenderer>(); if (smf.sharedMesh == null || smr == null || !smr.enabled) continue;
+      var Mloc = pinv * smf.transform.localToWorldMatrix;
+      var cg = new GameObject(smf.name); cg.transform.SetParent(inst.transform, false);
+      cg.transform.localPosition = Mloc.GetColumn(3); cg.transform.localRotation = Mloc.rotation; cg.transform.localScale = Mloc.lossyScale;
+      cg.AddComponent<MeshFilter>().sharedMesh = smf.sharedMesh; cg.AddComponent<MeshRenderer>().sharedMaterials = smr.sharedMaterials;
+    }
+    var root = inst.transform;
+    // build the outline mesh in the root's local space (as the cage)
+    float sc = root.lossyScale.x; float weld = 0.0005f / Mathf.Max(1e-4f, sc);
+    var ids = new System.Collections.Generic.Dictionary<Vector3Int, int>(); var pts = new System.Collections.Generic.List<Vector3>();
+    var faces = new System.Collections.Generic.Dictionary<long, System.Collections.Generic.List<Vector3>>();
+    Bounds wb = new Bounds(); bool any = false;
+    foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true)) {
+      if (mf.name == "Shade" || mf.sharedMesh == null) continue;
+      var mr = mf.GetComponent<MeshRenderer>(); if (mr == null || !mr.enabled) continue;
+      if (!any) { wb = mr.bounds; any = true; } else wb.Encapsulate(mr.bounds);
+      var M = root.worldToLocalMatrix * mf.transform.localToWorldMatrix; var mv = mf.sharedMesh.vertices; var mt = mf.sharedMesh.triangles; var id = new int[mv.Length];
+      for (int i = 0; i < mv.Length; i++) { var p = M.MultiplyPoint3x4(mv[i]); var key = new Vector3Int(Mathf.RoundToInt(p.x / weld), Mathf.RoundToInt(p.y / weld), Mathf.RoundToInt(p.z / weld)); int k; if (!ids.TryGetValue(key, out k)) { k = pts.Count; pts.Add(p); ids[key] = k; } id[i] = k; }
+      for (int i = 0; i + 2 < mt.Length; i += 3) {
+        int a = id[mt[i]], b = id[mt[i + 1]], c = id[mt[i + 2]]; if (a == b || b == c || a == c) continue;
+        Vector3 n = Vector3.Cross(pts[b] - pts[a], pts[c] - pts[a]); if (n.sqrMagnitude < 1e-14f) continue; n.Normalize();
+        foreach (var e in new[] { new[] { a, b }, new[] { b, c }, new[] { c, a } }) { long key = ((long)Mathf.Min(e[0], e[1]) << 32) | (long)Mathf.Max(e[0], e[1]); System.Collections.Generic.List<Vector3> l; if (!faces.TryGetValue(key, out l)) { l = new System.Collections.Generic.List<Vector3>(); faces[key] = l; } l.Add(n); }
+      }
+    }
+    var V = new System.Collections.Generic.List<Vector3>(); var U1 = new System.Collections.Generic.List<Vector4>(); var U2 = new System.Collections.Generic.List<Vector4>(); var U3 = new System.Collections.Generic.List<Vector4>(); var T = new System.Collections.Generic.List<int>();
+    int nE = 0, nB = 0; float shortest = 0.015f / Mathf.Max(1e-4f, sc);
+    foreach (var kv in faces) {
+      var l = kv.Value; Vector4 na, nb;
+      int ia = (int)(kv.Key >> 32), ib = (int)(kv.Key & 0xffffffffL);
+      if ((pts[ia] - pts[ib]).magnitude < shortest * 0.3f) continue;
+      if (l.Count == 1 || (l.Count == 2 && Vector3.Dot(l[0], l[1]) < -0.999f)) { na = new Vector4(l[0].x, l[0].y, l[0].z, 0); nb = na; nB++; }
+      else {
+        float minDot = 2f; int bi = 0, bj = 1;
+        for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < l.Count; j++) { float dt = Vector3.Dot(l[i], l[j]); if (dt > -0.999f && dt < minDot) { minDot = dt; bi = i; bj = j; } }
+        if (minDot > 0.9998f) continue;   // flat: never an outline
+        na = new Vector4(l[bi].x, l[bi].y, l[bi].z, 1); nb = new Vector4(l[bj].x, l[bj].y, l[bj].z, 1);
+      }
+      Vector3 p = pts[ia], q = pts[ib]; int k = V.Count;
+      V.Add(p); U1.Add(new Vector4(q.x, q.y, q.z, 1)); V.Add(p); U1.Add(new Vector4(q.x, q.y, q.z, -1));
+      V.Add(q); U1.Add(new Vector4(p.x, p.y, p.z, -1)); V.Add(q); U1.Add(new Vector4(p.x, p.y, p.z, 1));
+      for (int r = 0; r < 4; r++) { U2.Add(na); U3.Add(nb); }
+      T.Add(k); T.Add(k + 1); T.Add(k + 3); T.Add(k + 1); T.Add(k + 2); T.Add(k + 3); nE++;
+    }
+    var om = new Mesh(); om.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; om.SetVertices(V); om.SetUVs(1, U1); om.SetUVs(2, U2); om.SetUVs(3, U3); om.SetTriangles(T, 0); om.bounds = new Bounds(Vector3.zero, Vector3.one * 50f);
+    // fade as MapBuilderUdon.Cage
+    Vector3 half = new Vector3(GenData.defSx[def], GenData.defSy[def], GenData.defSz[def]) / 2000f;
+    float h = 2f * half.y; float tt = Mathf.Clamp01((2f * Mathf.Max(half.x, Mathf.Max(half.y, half.z)) - 0.3f) / 1.2f);
+    float eyeH = h > 2.5f ? 1.6f : Mathf.Clamp(Mathf.Round(0.9f * h / 0.05f) * 0.05f, 0.25f, 2.0f);
+    float side = Mathf.Min(half.x, half.z); float toBase = Mathf.Sqrt(eyeH * eyeH + side * side);
+    float fN = Mathf.Min(Mathf.Lerp(0.2f, 0.35f, tt), 0.45f * toBase), fF = Mathf.Min(Mathf.Lerp(0.5f, 0.8f, tt), 0.9f * toBase);
+    var mA = new Material(cageMat); mA.SetFloat("_FadeNear", fN); mA.SetFloat("_FadeFar", fF);
+    var mB = new Material(outShader); mB.SetFloat("_FadeNear", fN); mB.SetFloat("_FadeFar", fF); mB.SetFloat("_Pull", PULL_K * Mathf.Max(h, 2f * Mathf.Max(half.x, half.z)) + PULL_C); mB.SetFloat("_CreaseCos", -2f);
+    var mC = new Material(mB); mC.SetFloat("_CreaseCos", Mathf.Cos(CREASE * Mathf.Deg2Rad));
+    var gA = new GameObject("cageA"); gA.transform.SetParent(root, false); gA.AddComponent<MeshFilter>().sharedMesh = cages[def]; var rA = gA.AddComponent<MeshRenderer>(); rA.sharedMaterial = mA;
+    var gB = new GameObject("cageB"); gB.transform.SetParent(root, false); gB.AddComponent<MeshFilter>().sharedMesh = om; var rB = gB.AddComponent<MeshRenderer>(); rB.sharedMaterial = mB;
+    var propR = new System.Collections.Generic.List<Renderer>(); foreach (var r in root.GetComponentsInChildren<Renderer>(true)) if (r != rA && r != rB) propR.Add(r);
+    // reference: the prop itself from outside, plain grey
+    foreach (var r in propR) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = grey; r.sharedMaterials = ms; }
+    rA.enabled = false; rB.enabled = false;
+    Vector3 cc = wb.center; float ext = wb.extents.magnitude;
+    camGo.transform.position = new Vector3(0, 0, 0) + Quaternion.Euler(0, VIEWYAW, 0) * new Vector3(0, 0, -1) * (ext * 2.4f) + Vector3.up * (eyeH + ext * 1.2f);
+    camGo.transform.rotation = Quaternion.LookRotation(cc - camGo.transform.position);
+    string tag = nm; Shot(tag + "_0ref");
+    foreach (var r in propR) r.enabled = false;
+    // the same lines from outside (no cut above the eye), to show what each style keeps
+    { var oA = new Material(mA); oA.SetFloat("_EyeMargin", -100f); oA.SetFloat("_FadeNear", 0f); oA.SetFloat("_FadeFar", 0.01f);
+      var oB = new Material(mB); oB.SetFloat("_EyeMargin", -100f); oB.SetFloat("_FadeNear", 0f); oB.SetFloat("_FadeFar", 0.01f); oB.SetFloat("_Pull", 0f);
+      var oC = new Material(oB); oC.SetFloat("_CreaseCos", Mathf.Cos(CREASE * Mathf.Deg2Rad));
+      rA.sharedMaterial = oA; rA.enabled = true; Shot(tag + "_pout_1cage"); rA.enabled = false; rA.sharedMaterial = mA;
+      rB.sharedMaterial = oB; rB.enabled = true; Shot(tag + "_pout_2outline"); rB.sharedMaterial = oC; Shot(tag + "_pout_3crease"); rB.enabled = false;
+      foreach (var r in propR) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = depthMat; r.sharedMaterials = ms; r.enabled = true; }
+      rA.sharedMaterial = oA; rA.enabled = true; Shot(tag + "_pout_4cagehid"); rA.enabled = false; rA.sharedMaterial = mA;
+      rB.sharedMaterial = oB; rB.enabled = true; Shot(tag + "_pout_5outhid"); rB.enabled = false;
+      foreach (var r in propR) r.enabled = false; }
+    // first person: eye at the prop's middle, eyeH high, looking ahead and down
+    foreach (var pitch in PITCHES) {
+      camGo.transform.SetPositionAndRotation(new Vector3(0, eyeH, 0), Quaternion.Euler(pitch, VIEWYAW, 0));
+      rA.enabled = true; rB.enabled = false; Shot(tag + "_p" + pitch + "_1cage");
+      rA.enabled = false; rB.enabled = true; rB.sharedMaterial = mB; Shot(tag + "_p" + pitch + "_2outline");
+      rB.sharedMaterial = mC; Shot(tag + "_p" + pitch + "_3crease");
+      foreach (var r in propR) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = depthMat; r.sharedMaterials = ms; r.enabled = true; }
+      rB.enabled = false; rA.enabled = true; Shot(tag + "_p" + pitch + "_4cagehid");
+      rA.enabled = false; rB.enabled = true; rB.sharedMaterial = mB; Shot(tag + "_p" + pitch + "_5outhid");
+      foreach (var r in propR) r.enabled = false;
+    }
+    log.Append(nm + " def" + def + " h=" + h.ToString("0.00") + " eye=" + eyeH + " cageTris=" + (cages[def].GetIndexCount(0) / 6) + " outlineEdges=" + nE + " (open " + nB + "); ");
+    UnityEngine.Object.DestroyImmediate(inst);
+  }
+  rt.Release();
+} finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+return log.ToString();

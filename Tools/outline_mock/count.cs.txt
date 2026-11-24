@@ -1,0 +1,29 @@
+GenData.Build();
+VRC.Udon.UdonBehaviour mb = null;
+foreach (var u in UnityEngine.Object.FindObjectsOfType<VRC.Udon.UdonBehaviour>(true)) if (u.programSource != null && u.programSource.name == "MapBuilderUdon") mb = u;
+var px = UdonSharpEditor.UdonSharpEditorUtility.GetProxyBehaviour(mb); var ty = px.GetType();
+var pf = (GameObject[])ty.GetField("propPrefabs").GetValue(px); var cages = (Mesh[])ty.GetField("cageMeshes").GetValue(px);
+var seen = new System.Collections.Generic.HashSet<Mesh>(); long cageV = 0, outE = 0; int n = 0, maxE = 0; string maxN = "";
+for (int d = 0; d < GenData.nDefs; d++) {
+  if (pf[d] == null || cages[d] == null || seen.Contains(cages[d])) continue; seen.Add(cages[d]); n++;
+  cageV += cages[d].vertexCount;
+  var root = pf[d].transform; var pinv = Matrix4x4.TRS(root.position, root.rotation, root.lossyScale).inverse;
+  float sc = root.lossyScale.x; float weld = 0.0005f / Mathf.Max(1e-4f, sc);
+  var ids = new System.Collections.Generic.Dictionary<Vector3Int, int>(); var pts = new System.Collections.Generic.List<Vector3>();
+  var faces = new System.Collections.Generic.Dictionary<long, System.Collections.Generic.List<Vector3>>();
+  foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true)) {
+    if (mf.name == "Shade" || mf.sharedMesh == null) continue;
+    var M = pinv * mf.transform.localToWorldMatrix; var mv = mf.sharedMesh.vertices; var mt = mf.sharedMesh.triangles; var id = new int[mv.Length];
+    for (int i = 0; i < mv.Length; i++) { var p = M.MultiplyPoint3x4(mv[i]); var key = new Vector3Int(Mathf.RoundToInt(p.x / weld), Mathf.RoundToInt(p.y / weld), Mathf.RoundToInt(p.z / weld)); int k; if (!ids.TryGetValue(key, out k)) { k = pts.Count; pts.Add(p); ids[key] = k; } id[i] = k; }
+    for (int i = 0; i + 2 < mt.Length; i += 3) { int a = id[mt[i]], b = id[mt[i + 1]], c = id[mt[i + 2]]; if (a == b || b == c || a == c) continue;
+      Vector3 nn = Vector3.Cross(pts[b] - pts[a], pts[c] - pts[a]); if (nn.sqrMagnitude < 1e-14f) continue; nn.Normalize();
+      foreach (var e in new[] { new[] { a, b }, new[] { b, c }, new[] { c, a } }) { long key = ((long)Mathf.Min(e[0], e[1]) << 32) | (long)Mathf.Max(e[0], e[1]); System.Collections.Generic.List<Vector3> l; if (!faces.TryGetValue(key, out l)) { l = new System.Collections.Generic.List<Vector3>(); faces[key] = l; } l.Add(nn); } }
+  }
+  int ne = 0; float shortest = 0.0045f / Mathf.Max(1e-4f, sc);
+  foreach (var kv in faces) { var l = kv.Value; int ia = (int)(kv.Key >> 32), ib = (int)(kv.Key & 0xffffffffL); if ((pts[ia] - pts[ib]).magnitude < shortest) continue;
+    if (l.Count == 1 || (l.Count == 2 && Vector3.Dot(l[0], l[1]) < -0.999f)) { ne++; continue; }
+    float minDot = 2f; for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < l.Count; j++) { float dt = Vector3.Dot(l[i], l[j]); if (dt > -0.999f && dt < minDot) minDot = dt; }
+    if (minDot <= 0.9998f) ne++; }
+  outE += ne; if (ne > maxE) { maxE = ne; maxN = cages[d].name; }
+}
+return n + " cage meshes; now " + cageV + " verts (" + (cageV * 16 / 1024) + " KB); outline " + outE + " edges = " + (outE * 4) + " verts (" + (outE * 4 * 24 / 1024) + " KB at 24 B); most " + maxE + " " + maxN;
