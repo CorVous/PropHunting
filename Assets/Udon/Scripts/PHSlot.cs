@@ -409,7 +409,7 @@ public class PHSlot : UdonSharpBehaviour
         {
             // SEE HIDERS (Cor, 2026-11-22): a fellow hider or a ghost hears this hider from where their prop is, so on
             // their client the station (avatar and voice) sits right at the prop; hunters' clients still park it
-            if (game.local != null && game.local.seeMates && proxy != null)
+            if (ShownAtProp())
             {
                 station.transform.SetPositionAndRotation(proxy.transform.position, Quaternion.Euler(0f, proxy.transform.eulerAngles.y, 0f));
                 parked = false;
@@ -440,6 +440,11 @@ public class PHSlot : UdonSharpBehaviour
             parked = false;
         }
     }
+
+    // SEE HIDERS: this client draws this hider at their prop, not parked (UpdateRemote). PHLocal.UpdateWatch asks
+    // it, so it does not take the hider sitting at their prop for a leak (playtest 2026-11-27: every fellow hider
+    // asked every other to sit again every 4 s all hunt, and each re-seat shifted and turned the hider's view in VR)
+    public bool ShownAtProp() { return hiding && game.local != null && game.local.seeMates && proxy != null; }
 
     void Park()
     {

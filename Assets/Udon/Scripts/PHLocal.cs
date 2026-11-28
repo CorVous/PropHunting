@@ -777,9 +777,12 @@ public class PHLocal : UdonSharpBehaviour
             // (a hunter carried into this copy, PHSlot.afoot, is drawn at their seat here once this client has had
             // their enter event; one it missed, a late joiner's, is asked for again the same way)
             bool carried = !hidden && s.afoot && !reveal;
+            // (a fellow hider this client draws at their prop, SEE HIDERS: their seat is there, PHSlot.UpdateRemote; parking
+            // it fought that every half second, and the player seen at the prop was taken for a leak)
+            bool atProp = hidden && s.ShownAtProp();
             if (!hidden && !carried) { watchLeak[i] = 0; continue; }
             Transform st = s.station.transform;
-            Vector3 park = carried ? st.position : s.parkAt + new Vector3(i * 3f, 0f, 0f);
+            Vector3 park = carried || atProp ? st.position : s.parkAt + new Vector3(i * 3f, 0f, 0f);
             if ((st.position - park).sqrMagnitude > 1f)
             {
                 st.SetPositionAndRotation(park, Quaternion.identity);
