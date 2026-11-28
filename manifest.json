@@ -1,0 +1,475 @@
+{
+  "elkmont": {
+    "map_source_url": "https://www.nps.gov/grsm/planyourvisit/upload/Elkmont_Campground_Map-2.pdf",
+    "map_file": "elkmont.pdf",
+    "aerial_file": "elkmont_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-83.59146,35.652444,-83.579298,35.662326&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -83.59146,
+      35.652444,
+      -83.579298,
+      35.662326
+    ],
+    "box_size_m": 1100,
+    "center_latlon": [
+      35.657385,
+      -83.585379
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass)",
+      "polygon is about 1.1 km across, so the box is larger than 900 m; loops mostly hidden under canopy"
+    ]
+  },
+  "cadescove": {
+    "map_source_url": "https://www.nps.gov/grsm/planyourvisit/upload/Cades_Cove_Campground_Map-2.pdf",
+    "map_file": "cadescove.pdf",
+    "aerial_file": "cadescove_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-83.777738,35.599333,-83.769938,35.605675&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -83.777738,
+      35.599333,
+      -83.769938,
+      35.605675
+    ],
+    "box_size_m": 706,
+    "center_latlon": [
+      35.602504,
+      -83.773838
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass) (main + group campground)",
+      "loops partly visible through trees"
+    ]
+  },
+  "smokemont": {
+    "map_source_url": "https://www.nps.gov/grsm/planyourvisit/upload/Smokemont_Campground_Map-2.pdf",
+    "map_file": "smokemont.pdf",
+    "aerial_file": "smokemont_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-83.316873,35.556022,-83.307343,35.563774&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -83.316873,
+      35.556022,
+      -83.307343,
+      35.563774
+    ],
+    "box_size_m": 863,
+    "center_latlon": [
+      35.559898,
+      -83.312108
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass)",
+      "loops mostly hidden under canopy"
+    ]
+  },
+  "morainepark": {
+    "map_source_url": "https://www.nps.gov/romo/planyourvisit/upload/Moraine-Park-Campground-Site-Bulletin_8-5x14-2026.pdf",
+    "map_file": "morainepark.pdf",
+    "aerial_file": "morainepark_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-105.599088,40.358198,-105.594373,40.361791&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -105.599088,
+      40.358198,
+      -105.594373,
+      40.361791
+    ],
+    "box_size_m": 400,
+    "center_latlon": [
+      40.359994,
+      -105.59673
+    ],
+    "notes": [
+      "file is 4.7 MB, over the 3 MB target; left as the original",
+      "box from Nominatim result (matched a bus stop in the campground; box clamped to 400 m, so it may show only part of the loops)",
+      "Overpass timed out"
+    ]
+  },
+  "mathewsarm": {
+    "map_source_url": "https://www.nps.gov/shen/planyourvisit/upload/MathewsArmCampground.pdf",
+    "map_file": "mathewsarm.pdf",
+    "aerial_file": "mathewsarm_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-78.302079,38.759802,-78.291711,38.767887&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -78.302079,
+      38.759802,
+      -78.291711,
+      38.767887
+    ],
+    "box_size_m": 900,
+    "center_latlon": [
+      38.763844,
+      -78.296895
+    ],
+    "notes": [
+      "box from Nominatim result; matches the OSM polygon",
+      "loop roads faintly visible under canopy"
+    ]
+  },
+  "fruita": {
+    "map_source_url": "https://www.nps.gov/care/planyourvisit/upload/Fruita-Campground-Map-and-site-info-Feb-19-25.pdf",
+    "map_file": "fruita.pdf",
+    "aerial_file": "fruita_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-111.250604,38.280277,-111.246026,38.28387&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -111.250604,
+      38.280277,
+      -111.246026,
+      38.28387
+    ],
+    "box_size_m": 400,
+    "center_latlon": [
+      38.282073,
+      -111.248315
+    ],
+    "notes": [
+      "box from Nominatim result (400 m box)",
+      "loops clearly visible",
+      "Overpass timed out"
+    ]
+  },
+  "watchman": {
+    "map_source_url": "https://www.nps.gov/zion/planyourvisit/upload/Watchman-Regulations-Handout-8-5x14-2.pdf",
+    "map_file": "watchman.pdf",
+    "aerial_file": "watchman_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-112.991688,37.193178,-112.983602,37.199618&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -112.991688,
+      37.193178,
+      -112.983602,
+      37.199618
+    ],
+    "box_size_m": 717,
+    "center_latlon": [
+      37.196398,
+      -112.987645
+    ],
+    "notes": [
+      "regulations handout that includes the site map",
+      "box framed from the OSM campground polygon (Overpass)",
+      "sites visible; Springdale town edge in the top left"
+    ]
+  },
+  "juniper": {
+    "map_source_url": "https://www.nps.gov/band/planyourvisit/upload/campground-map.pdf",
+    "map_file": "juniper.pdf",
+    "aerial_file": "juniper_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-106.285186,35.793443,-106.277644,35.799561&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -106.285186,
+      35.793443,
+      -106.277644,
+      35.799561
+    ],
+    "box_size_m": 681,
+    "center_latlon": [
+      35.796502,
+      -106.281415
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass) (loops A-C)",
+      "brief coords were about 800 m south (wastewater ponds); moved",
+      "loops faint in sparse juniper"
+    ]
+  },
+  "bonita": {
+    "map_source_url": "https://www.nps.gov/chir/planyourvisit/upload/Campground_Info_2025_Remediated-corrected.pdf",
+    "map_file": "bonita.pdf",
+    "aerial_file": "bonita_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-109.357509,32.009596,-109.353271,32.01319&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -109.357509,
+      32.009596,
+      -109.353271,
+      32.01319
+    ],
+    "box_size_m": 400,
+    "center_latlon": [
+      32.011393,
+      -109.35539
+    ],
+    "notes": [
+      "brief URL 404'd; used the corrected file linked from bonita-canyon-campground.htm (Campground Info pamphlet with map)",
+      "box framed from the OSM campground polygon (Overpass)",
+      "small canyon campground under oak canopy; hard to read"
+    ]
+  },
+  "stevenscreek": {
+    "map_source_url": "https://www.nps.gov/cure/planyourvisit/upload/CURE_Stevens_Creek_Campground_Map_2025_508.pdf",
+    "map_file": "stevenscreek.pdf",
+    "aerial_file": "stevenscreek_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-107.095377,38.484182,-107.088641,38.489456&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -107.095377,
+      38.484182,
+      -107.088641,
+      38.489456
+    ],
+    "box_size_m": 587,
+    "center_latlon": [
+      38.486819,
+      -107.092009
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass)",
+      "loops clearly visible on the lakeshore"
+    ]
+  },
+  "ponderosa": {
+    "map_source_url": "https://www.nps.gov/cure/planyourvisit/upload/Ponderosa-Campground.pdf",
+    "map_file": "ponderosa.pdf",
+    "aerial_file": "ponderosa_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-107.30002,38.542856,-107.29198,38.549144&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -107.30002,
+      38.542856,
+      -107.29198,
+      38.549144
+    ],
+    "box_size_m": 700,
+    "center_latlon": [
+      38.546,
+      -107.296
+    ],
+    "notes": [
+      "no OSM match and Overpass timed out; used the brief's approximate coords",
+      "UNVERIFIED: campground loops not clearly identifiable; check against the map PDF"
+    ]
+  },
+  "fortpickens": {
+    "map_source_url": "https://www.nps.gov/guis/planyourvisit/upload/070121_FortPickensCampground_PadMap_508.pdf",
+    "map_file": "fortpickens.pdf",
+    "aerial_file": "fortpickens_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-87.278604,30.317778,-87.269008,30.32606&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -87.278604,
+      30.317778,
+      -87.269008,
+      30.32606
+    ],
+    "box_size_m": 922,
+    "center_latlon": [
+      30.321919,
+      -87.273806
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass) (loops A-E)",
+      "loops visible"
+    ]
+  },
+  "dingmans": {
+    "map_source_url": "https://www.nps.gov/dewa/planyourvisit/upload/DingmansCampgroundMap-1-508-Compliant.pdf",
+    "map_file": "dingmans.pdf",
+    "aerial_file": "dingmans_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-74.87652,41.205356,-74.865773,41.21344&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -74.87652,
+      41.205356,
+      -74.865773,
+      41.21344
+    ],
+    "box_size_m": 900,
+    "center_latlon": [
+      41.209398,
+      -74.871146
+    ],
+    "notes": [
+      "box from Nominatim result; matches the OSM polygon",
+      "campground sits along the river by the fields; loops faint"
+    ]
+  },
+  "skycamp": {
+    "map_source_url": "https://www.nps.gov/pore/planyourvisit/upload/map_cg_sky.pdf",
+    "map_file": "skycamp.pdf",
+    "aerial_file": "skycamp_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-122.831475,38.038444,-122.826913,38.042038&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -122.831475,
+      38.038444,
+      -122.826913,
+      38.042038
+    ],
+    "box_size_m": 400,
+    "center_latlon": [
+      38.040241,
+      -122.829194
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass)",
+      "brief coords were about 2.4 km north; moved to the OSM polygon",
+      "small hike-in camp in a hilltop clearing"
+    ]
+  },
+  "mammothcave": {
+    "map_source_url": "https://www.nps.gov/maca/planyourvisit/upload/Campground-Map-2020-3.pdf",
+    "map_file": "mammothcave.pdf",
+    "aerial_file": "mammothcave_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-86.100417,37.178561,-86.09257,37.184813&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -86.100417,
+      37.178561,
+      -86.09257,
+      37.184813
+    ],
+    "box_size_m": 696,
+    "center_latlon": [
+      37.181687,
+      -86.096494
+    ],
+    "notes": [
+      "box from Nominatim result",
+      "loops faint under dense canopy; visitor-centre lot at top",
+      "Overpass timed out"
+    ]
+  },
+  "jumborocks": {
+    "map_source_url": "https://www.nps.gov/jotr/planyourvisit/images/Jumbo_Rocks_Campground_030216-01.jpg",
+    "map_file": "jumborocks.jpg",
+    "aerial_file": "jumborocks_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-116.067911,33.98767,-116.05816,33.995755&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -116.067911,
+      33.98767,
+      -116.05816,
+      33.995755
+    ],
+    "box_size_m": 900,
+    "center_latlon": [
+      33.991712,
+      -116.063036
+    ],
+    "notes": [
+      "box from Nominatim result",
+      "loop roads visible among rock outcrops",
+      "Overpass timed out"
+    ]
+  },
+  "manzanita": {
+    "map_source_url": "https://www.nps.gov/lavo/planyourvisit/images/ManzanitaLakeCG_Map_960W.jpg",
+    "map_file": "manzanita.jpg",
+    "aerial_file": "manzanita_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-121.567539,40.526377,-121.556902,40.534462&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -121.567539,
+      40.526377,
+      -121.556902,
+      40.534462
+    ],
+    "box_size_m": 900,
+    "center_latlon": [
+      40.53042,
+      -121.562221
+    ],
+    "notes": [
+      "box from Nominatim result",
+      "loops faint in pine forest; lake at top left",
+      "Overpass timed out"
+    ]
+  },
+  "chisos": {
+    "map_source_url": "https://www.nps.gov/bibe/planyourvisit/upload/Chisos-Basin-Campground-Map.jpg",
+    "map_file": "chisos.jpg",
+    "aerial_file": "chisos_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-103.30637,29.273868,-103.300644,29.278862&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -103.30637,
+      29.273868,
+      -103.300644,
+      29.278862
+    ],
+    "box_size_m": 556,
+    "center_latlon": [
+      29.276365,
+      -103.303507
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass) (main + group campground)",
+      "loops clearly visible"
+    ]
+  },
+  "mather": {
+    "map_source_url": "https://www.nps.gov/grca/planyourvisit/upload/mather-campground-bulletin.pdf",
+    "map_file": "mather.pdf",
+    "aerial_file": "mather_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-112.123257,36.043901,-112.111035,36.053783&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -112.123257,
+      36.043901,
+      -112.111035,
+      36.053783
+    ],
+    "box_size_m": 1100,
+    "center_latlon": [
+      36.048842,
+      -112.117146
+    ],
+    "notes": [
+      "box framed from the OSM campground polygon (Overpass)",
+      "polygon is about 1.1 km across, so the box is larger than 900 m; loops faint under pines"
+    ]
+  },
+  "upperpines": {
+    "map_source_url": "https://www.nps.gov/yose/planyourvisit/images/pinescombined.jpg",
+    "map_file": "upperpines.jpg",
+    "aerial_file": "upperpines_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-119.567159,37.732481,-119.558889,37.739021&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -119.567159,
+      37.732481,
+      -119.558889,
+      37.739021
+    ],
+    "box_size_m": 728,
+    "center_latlon": [
+      37.735751,
+      -119.563024
+    ],
+    "notes": [
+      "combined map of Upper, Lower and North Pines",
+      "box framed from the OSM campground polygon (Overpass)",
+      "loops mostly hidden under canopy"
+    ]
+  },
+  "blackwoods": {
+    "map_source_url": null,
+    "map_file": null,
+    "aerial_file": "blackwoods_aerial.jpg",
+    "aerial_source": "USGS The National Map, USGSImageryOnly (public domain)",
+    "aerial_url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=-68.212528,44.304147,-68.19872,44.314029&bboxSR=4326&imageSR=3857&size=1600,1600&format=jpg&f=image",
+    "bbox_wsen": [
+      -68.212528,
+      44.304147,
+      -68.19872,
+      44.314029
+    ],
+    "box_size_m": 1100,
+    "center_latlon": [
+      44.309088,
+      -68.205624
+    ],
+    "notes": [
+      "no campground map file linked on blackwoods-campground.htm (recreation.gov widget only) or acad maps.htm",
+      "box framed from the OSM campground polygon (Overpass)",
+      "polygon is about 1 km across; dense canopy, loops barely visible; ocean on the right"
+    ]
+  }
+}
