@@ -491,7 +491,7 @@ public class PHPanel : UdonSharpBehaviour
         // the players
         string pl;
         if (ph == PHGame.PH_LOADING || ph == PHGame.PH_BRIEF)
-            pl = game.text.F2("live.ready", ready.ToString(), players.ToString()) + "\n" + game.text.F2("live.teams", hiders.ToString(), hunters.ToString());
+            pl = game.text.F2("live.ready", ready.ToString(), players.ToString()) + "\n" + game.text.F2(hiders == 1 ? (hunters == 1 ? "panel.bench.11" : "panel.bench.1n") : (hunters == 1 ? "panel.bench.n1" : "panel.bench.nn"), hiders.ToString(), hunters.ToString());
         else
         {
             pl = game.text.F2("live.props", (hiders - found).ToString(), found.ToString());
