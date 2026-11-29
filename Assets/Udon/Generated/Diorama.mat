@@ -25,6 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _BuildDelay: 0
+    - _BuildSweep: 8
+    - _BuildT0: -100000
     - _ClipY: 100000
     - _CutAway: 1
     - _CutBand: 0.47
@@ -33,4 +36,5 @@ Material:
     - _DitherY: 100000
     m_Colors:
     - _Box: {r: -100000, g: -100000, b: 100000, a: 100000}
+    - _BuildSize: {r: 40, g: 40, b: 0, a: 0}
   m_BuildTextureStacks: []
