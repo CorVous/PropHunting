@@ -40,11 +40,11 @@ public class PHPanel : UdonSharpBehaviour
     public TextMeshProUGUI rollCaption;
     public GameObject veil;              // "Round in progress..."
     public RectTransform veilHourglass;
-    // the veil's live view (Cor, 2026-11-29: "much more detailed"): the phase and its clock, what the map's build is
-    // doing and how far it is, the map, the players and the round's catches so far (LiveRefresh; LobbyBuilder)
-    public TextMeshProUGUI liveTitle, liveClock, liveStep, liveMap, livePlayers;
-    public GameObject liveBar;           // the build's progress bar (only while the map loads)
-    public RectTransform liveBarFill;    // (its x scale is the fraction)
+    // the veil's live view (Cor, 2026-11-29: detailed, then: simpler, pictures before text; LobbyBuilder.BuildVeil):
+    // the phase and its clock, a track of four stops the hourglass moves along, a meeple per player, the last catches
+    public TextMeshProUGUI liveTitle, liveClock, liveMap, liveEvents;
+    public RectTransform liveMarker;     // (the hourglass: veilHourglass)
+    public Image[] liveMeeples;
     // the host bar: who hosts, and the buttons to hand the panel over (PHGame's hostLocked / UnlockHost / LockHost /
     // ClaimHost, called by name)
     public TextMeshProUGUI hostName;
@@ -337,8 +337,7 @@ public class PHPanel : UdonSharpBehaviour
     int liveRound = -1;
     bool[] wasCaught = new bool[32], wasOut = new bool[32];
     int[] hadCatches = new int[32];
-    bool huntSeen;
-    string[] events = new string[4];     // the round's last few happenings, newest first
+    string[] events = new string[3];     // the round's last few happenings, newest first
     readonly string[] densKey = { "dens.normal", "dens.sparse", "dens.dense", "dens.vsparse", "dens.vdense", "dens.minimal" };   // (PHGame.densityKey)
 
     void LiveUpdate(float now)
@@ -403,34 +402,37 @@ public class PHPanel : UdonSharpBehaviour
         return step;
     }
 
+    readonly float[] hidePhase = { 35f, 40f, 45f, 50f, 30f };       // PHGame's balance (S, M, L, XL, XS)
+    bool[] liveFaded = new bool[32];
+    const float TRACK_X0 = -470f, TRACK_STEP = 313f, MARKER_DX = 42f, MARKER_Y = 61f;   // (LobbyBuilder.BuildVeil)
+
     void LiveRefresh()
     {
         int ph = game.phase;
         if (liveRound != game.round)
         {
-            liveRound = game.round; huntSeen = false;
+            liveRound = game.round;
             for (int k = 0; k < events.Length; k++) events[k] = "";
             for (int i = 0; i < wasCaught.Length; i++) { wasCaught[i] = false; wasOut[i] = false; hadCatches[i] = 0; }
         }
         // who is in the round, and what happened since the last look
         int n = Mathf.Min(game.slots.Length, wasCaught.Length);
-        int hiders = 0, hunters = 0, found = 0, outs = 0, ready = 0, players = 0;
+        bool loading = ph == PHGame.PH_LOADING || ph == PHGame.PH_BRIEF;
         float into = (game.Now - game.huntStartMs) / 1000f;
-        if (ph == PHGame.PH_HUNT && !huntSeen) { huntSeen = true; AddEvent(ClockText(0f) + "  " + game.text.Get("live.ev.release")); }
-        for (int i = 0; i < n; i++)
+        int shown = 0, hunters = 0;
+        for (int pass = 0; pass < 2; pass++)   // the hunters first, as on the lobby's bench
         {
-            int role = game.RoleOf(i);
-            PHSlot s = game.slots[i];
-            if (role == PHGame.ROLE_NONE || game.slotPlayer[i] <= 0 || s == null) continue;
-            players++;
-            if (s.readyRound == game.round) ready++;
-            if (role == PHGame.ROLE_HIDER) hiders++;
-            else if (role == PHGame.ROLE_HUNTER) hunters++;
-            if (s.round != game.round) continue;
-            if (role == PHGame.ROLE_HIDER)
+            for (int i = 0; i < n; i++)
             {
-                if (s.caught) found++;
-                if (s.caught && !wasCaught[i])
+                int role = game.RoleOf(i);
+                PHSlot s = game.slots[i];
+                if (role != (pass == 0 ? PHGame.ROLE_HUNTER : PHGame.ROLE_HIDER) || game.slotPlayer[i] <= 0 || s == null) continue;
+                bool here = s.round == game.round;
+                bool faded = loading ? s.readyRound != game.round : here && (pass == 0 ? s.hunterOut : s.caught);
+                if (shown < liveFaded.Length) { liveFaded[shown] = faded; shown++; }
+                if (pass == 0) hunters++;
+                if (!here) continue;
+                if (pass == 1 && s.caught && !wasCaught[i])
                 {
                     wasCaught[i] = true;
                     // the hunter whose catches went up since the last look found them
@@ -444,61 +446,77 @@ public class PHPanel : UdonSharpBehaviour
                     string at = ClockText(Mathf.Max(0f, into));
                     AddEvent(at + "  " + (by >= 0 ? game.text.F2("live.ev.foundBy", Who(by), Who(i)) : game.text.F1("live.ev.found", Who(i))));
                 }
-            }
-            else if (role == PHGame.ROLE_HUNTER)
-            {
-                if (s.hunterOut) outs++;
-                if (s.hunterOut && !wasOut[i]) { wasOut[i] = true; AddEvent(ClockText(Mathf.Max(0f, into)) + "  " + game.text.F1("live.ev.out", Who(i))); }
+                if (pass == 0 && s.hunterOut && !wasOut[i]) { wasOut[i] = true; AddEvent(ClockText(Mathf.Max(0f, into)) + "  " + game.text.F1("live.ev.out", Who(i))); }
             }
         }
 
-        // the phase and its clock
-        string title, step;
-        bool clockOn = ph != PHGame.PH_LOADING && game.phaseEndMs != 0;
+        // the phase, its clock, and how far along the track the round is (0 build, 1 hide, 2 hunt, 3 end)
+        string title, step = "";
+        float along;
+        bool clockOn = ph != PHGame.PH_LOADING && ph != PHGame.PH_END && game.phaseEndMs != 0;
+        int sz = game.mapSize;
         if (ph == PHGame.PH_LOADING)
         {
             title = game.text.Get("live.phase.loading");
-            step = game.text.F2("live.loading", Mathf.FloorToInt(BuildFraction() * 100f).ToString(), BuildStep());
+            step = BuildStep();
+            along = BuildFraction() * 0.94f;
         }
-        else if (ph == PHGame.PH_BRIEF) { title = game.text.Get("hud.phase.brief"); step = game.text.Get("live.sub.brief"); }
-        else if (ph == PHGame.PH_HIDE) { title = game.text.Get("live.phase.hide"); step = game.text.Get("live.sub.hide"); }
+        else if (ph == PHGame.PH_BRIEF) { title = game.text.Get("hud.phase.brief"); along = 1f; }
+        else if (ph == PHGame.PH_HIDE)
+        {
+            title = game.text.Get("live.phase.hide");
+            along = 2f - Mathf.Clamp01(game.Left / (sz >= 0 && sz < hidePhase.Length ? hidePhase[sz] : 40f));
+        }
         else if (ph == PHGame.PH_HUNT)
         {
-            bool last = game.Endgame;
-            title = game.text.Get(last ? "live.phase.final" : "live.phase.hunt");
-            step = last ? game.text.Get("live.sub.final") : game.text.F2("live.sub.hunt", (hiders - found).ToString(), hiders.ToString());
+            title = game.text.Get(game.Endgame ? "live.phase.final" : "live.phase.hunt");
+            along = 3f - Mathf.Clamp01(game.Left / Mathf.Max(1f, game.HuntLength));
         }
         else
         {
             title = game.text.Get("hud.phase.over");
             step = game.text.F1(game.hidersWin ? "res.hidersWin" : "res.huntersWin", game.text.En(game.endReason));
+            along = 3f;
         }
         liveTitle.text = title;
         liveClock.text = clockOn ? ClockText(game.Left) : "";
-        liveStep.text = step;
-        bool bar = ph == PHGame.PH_LOADING;
-        if (liveBar != null && liveBar.activeSelf != bar) liveBar.SetActive(bar);
-        if (bar && liveBarFill != null) liveBarFill.localScale = new Vector3(BuildFraction(), 1f, 1f);
+        liveMarker.anchoredPosition = new Vector2(TRACK_X0 + along * TRACK_STEP + MARKER_DX, MARKER_Y);
 
-        // the map
+        // the map: its theme, size and props; and that it is a replay
         string theme = game.gen.mapTheme == GenData.THEME_SPACE ? "live.theme.space" : (game.gen.mapTheme == GenData.THEME_MEDIEVAL ? "live.theme.village" : "live.theme.town");
-        int sz = game.mapSize, de = game.mapDensity;
-        string map = game.text.F3("live.map.line", game.text.Get(theme), sz >= 0 && sz < sizeCap.Length ? sizeCap[sz] : "?", de >= 0 && de < densKey.Length ? game.text.Get(densKey[de]) : "");
-        map += "\n" + (game.mapVar <= 0 ? game.text.Get("live.map.new") : game.text.F1("live.map.replay", (game.mapVar + 1).ToString()));
-        if (game.seedCode != "") map += "\n<color=#C9D9C9>" + game.seedCode + "</color>";
+        int de = game.mapDensity;
+        string map = game.text.Get(theme) + " · " + (sz >= 0 && sz < sizeCap.Length ? sizeCap[sz] : "?");
+        if (de >= 0 && de < densKey.Length) map += " · " + game.text.Get(densKey[de]);
+        if (game.mapVar > 0) map += " · " + game.text.Get("maps.replay") + " " + (game.mapVar + 1).ToString();
         liveMap.text = map;
 
-        // the players
-        string pl;
-        if (ph == PHGame.PH_LOADING || ph == PHGame.PH_BRIEF)
-            pl = game.text.F2("live.ready", ready.ToString(), players.ToString()) + "\n" + game.text.F2(hiders == 1 ? (hunters == 1 ? "panel.bench.11" : "panel.bench.1n") : (hunters == 1 ? "panel.bench.n1" : "panel.bench.nn"), hiders.ToString(), hunters.ToString());
-        else
+        // the players: a meeple each, hunters then props with a gap between; big in one row up to 12 players, else
+        // small in rows of 16, each row centred
+        bool big = shown <= 12;
+        int perRow = big ? 12 : 16;
+        float pitch = big ? 44f : 32f, side = big ? 50f : 34f;
+        int rows = (shown + perRow - 1) / perRow;
+        for (int i = 0; i < liveMeeples.Length; i++)
         {
-            pl = game.text.F2("live.props", (hiders - found).ToString(), found.ToString());
-            pl += "\n" + (outs > 0 ? game.text.F2("live.huntersOut", hunters.ToString(), outs.ToString()) : game.text.F1("live.hunters", hunters.ToString()));
+            Image m = liveMeeples[i];
+            bool show = i < shown;
+            if (m.gameObject.activeSelf != show) m.gameObject.SetActive(show);
+            if (!show) continue;
+            bool hunter = i < hunters;
+            m.sprite = hunter ? meepleHunt : meepleHide;
+            m.color = liveFaded[i] ? new Color(0.45f, 0.42f, 0.36f, 0.3f) : Color.white;
+            int row = i / perRow, col = i % perRow;
+            int inRow = Mathf.Min(perRow, shown - row * perRow);
+            float gap = row == 0 && hunters > 0 && hunters < inRow ? pitch * 0.35f : 0f;   // (between the hunters and the props)
+            float x = (col - (inRow - 1) * 0.5f) * pitch + (hunter ? -gap : gap);
+            m.rectTransform.anchoredPosition = new Vector2(x, ((rows - 1) * 0.5f - row) * 38f);
+            m.rectTransform.sizeDelta = new Vector2(side, side);
         }
-        for (int k = 0; k < events.Length; k++) if (events[k] != "") pl += "\n<size=80%><color=#E1CFA5>" + events[k] + "</color></size>";
-        livePlayers.text = pl;
+
+        // the notes: what the build is doing or who won, then the round's last catches, newest first
+        string ev = step;
+        for (int k = 0; k < events.Length; k++) if (events[k] != "") ev += (ev == "" ? "" : "\n") + events[k];
+        liveEvents.text = ev;
     }
 
     [HideInInspector] public float diceY;
