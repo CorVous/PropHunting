@@ -27,3 +27,12 @@ fix in bbc1ac4.
 bezel's opening that sank up to 2.5 mm behind the TV's own curved glass near its edges, so the glass and bezel
 poked through. The screen now follows the glass's front surface 1.5 mm in front of it, 1 mm inside the opening.
 `tv_edges_before_after.png`, grazing close-ups `after_edge_closeup_room1.png` / `room48`, and the glass map.
+
+## Room colours and the paint rule (2026-11-29, crt-tv a143077)
+
+`room-colours/room_colours_strip.png`: the 100 room colours before (in order round the hue wheel, so neighbours
+were a shade apart) and after (room r takes colour 1 + (r-1)*33 mod 100: neighbours at least 73 degrees of hue
+apart, rooms two apart at least 76). `rooms_1_2_3_painted.png` / `all_rooms_painted.png`: each room fully painted
+in its own colour. `mixed_room*.png`: rooms as a player leaves them under the new rule (a flip takes the colour of
+the room you stand in and keeps it), so part is the previous room's paint, part its own, part still unpainted.
+`play_check_result.txt`: the editor play check, all PASS.

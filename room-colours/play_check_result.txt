@@ -1,0 +1,28 @@
+ALL PASS
+rooms 100, unit stride 64
+in 4 (from 3): watching 90 units
+  room 3: 40/40 painted, hallway 3->4: 4/4
+  room 4: 22/22 painted, hallway 4->5: 4/4
+  room 5: 20/20 painted, hallway 5->6: 0/4
+PASS room 3 flips while you are in room 4
+PASS rooms 4 and 5 flip too
+PASS every flip in rooms 3-5 took room 4's paint, the room you stand in (82/82)
+PASS room 3 two-pose object 'Pencil_0' is in its painted pose (moved 0.00 m)
+  room 3 has 14 two-pose objects of 34
+in 5 (from 4):
+  room 3: 40/40 painted (40 not in room 5's paint), hallway 3->4: 4/4 (4 not in room 5's paint)
+  room 6: 22/22 painted, hallway 6->7: 0/4
+PASS room 3 keeps its paint from room 5 (2 rooms away, not watched, not reset)
+PASS room 6 (next) flips
+back in 4 (from 5): watching 90 units
+  room 3: 40/40 painted, hallway 3->4: 4/4
+PASS walking backwards, room 3 is watched again
+in 8:
+  room 3: 0/40 painted, hallway 3->4: 0/4
+PASS room 3 reset once 5 rooms away
+PASS 'Pencil_0' back in its built pose after the reset
+  room 4: 22/22 painted (22 not in room 8's paint), hallway 4->5: 4/4 (4 not in room 8's paint)
+PASS room 4 (4 away) still painted
+in 9:
+  room 4: 0/22 painted, hallway 4->5: 0/4
+PASS room 4 reset at 5 away
