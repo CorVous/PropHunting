@@ -271,28 +271,8 @@ public static partial class LobbyBuilder
         }
         panel.meepleHunt = Icon("meeple_hunt"); panel.meepleHide = Icon("meeple_hide");
 
-        // the lock during a round: dims the board, blocks the buttons
-        // (Cor, 2026-11-29: "much more detailed") the veil shows the round live: the phase and its clock, the map's build
-        // with a bar while it loads, the map, the players and the round's catches (PHPanel.LiveRefresh fills it)
-        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, new Color(0.06f, 0.06f, 0.09f, 1f));   // (solid: the board under it is not in use during a round)
-        veil.raycastTarget = true;
-        var vt = veil.transform;
-        var hg = Img(vt, "Hourglass", new Vector2(-530, 160), new Vector2(64, 64), Icon("hourglass"), Color.white);
-        panel.veil = veil.gameObject; panel.veilHourglass = hg.rectTransform;
-        panel.liveTitle = LiveTxt(vt, "Title", new Vector2(-140, 160), new Vector2(700, 60), "", rocket, 40, Color.white, TextAlignmentOptions.Left);
-        panel.liveClock = LiveTxt(vt, "Clock", new Vector2(400, 160), new Vector2(320, 70), "", rocket, 56, Color.white, TextAlignmentOptions.Right);
-        panel.liveStep = LiveTxt(vt, "Step", new Vector2(0, 100), new Vector2(1120, 36), "", future, 22, C("dfe8df"), TextAlignmentOptions.Left);
-        var liveBar = Img(vt, "Bar", new Vector2(0, 66), new Vector2(1120, 12), null, new Color(1f, 1f, 1f, 0.14f));
-        var fill = Img(liveBar.transform, "Fill", new Vector2(-560, 0), new Vector2(1120, 12), null, C("9bd18a"));
-        fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-        fill.rectTransform.localScale = new Vector3(0f, 1f, 1f);
-        panel.liveBar = liveBar.gameObject; panel.liveBarFill = fill.rectTransform;
-        liveBar.gameObject.SetActive(false);
-        Txt(vt, "MapHead", new Vector2(-290, 24), new Vector2(540, 28), "MAP", future, 18, C("e1cfa5"), TextAlignmentOptions.Left);
-        panel.liveMap = LiveTxt(vt, "Map", new Vector2(-290, -86), new Vector2(540, 190), "", future, 24, Color.white, TextAlignmentOptions.TopLeft);
-        Txt(vt, "PlayersHead", new Vector2(290, 24), new Vector2(540, 28), "PLAYERS", future, 18, C("e1cfa5"), TextAlignmentOptions.Left);
-        panel.livePlayers = LiveTxt(vt, "Players", new Vector2(290, -86), new Vector2(540, 190), "", future, 24, Color.white, TextAlignmentOptions.TopLeft);
-        veil.gameObject.SetActive(false);
+        // the lock during a round: covers the board, blocks the buttons, and shows the round (BuildVeil)
+        var veil = BuildVeil(panel, cv);
 
         // the host bar: who hosts, and Unlock / Claim (the host can always be handed over, even during a round)
         Img(cv, "HostBar", P(600, 470), new Vector2(1168, 48), sRound, C("173d2c"), 3f);
@@ -656,6 +636,78 @@ public static partial class LobbyBuilder
         UdonSharpEditorUtility.CopyProxyToUdon(p);
         UnityEditor.Events.UnityEventTools.AddStringPersistentListener(b.onClick, UdonSharpEditorUtility.GetBackingUdonBehaviour(p).SendCustomEvent, nameof(PHPress.Press));
         return p;
+    }
+
+    // The match screen (Cor, 2026-11-29: detailed, then: simpler, in the panel's own look, pictures before text).
+    // A second board over the options board: the round as a track of four stops (build, hide, hunt, end) with an
+    // hourglass moving along it (the build's progress, then each phase's clock), the phase's name and its clock, a
+    // bench with a meeple per player (faded: a found prop, a hunter who is out; while loading, a map not yet built)
+    // and the last catches. PHPanel.LiveRefresh fills it.
+    public const float TrackY = 14f, TrackX0 = -470f, TrackStep = 313f, MarkerDx = 42f, MarkerDy = 47f;
+    public static Image BuildVeil(PHPanel panel, Transform cv)
+    {
+        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, Felt);   // (solid: it blocks the buttons under it)
+        veil.raycastTarget = true;
+        var vt = veil.transform;
+        Img(vt, "BoardShadow", new Vector2(0, -6), new Vector2(1168, 408), sRound, C("173d2c"), 1.6f);
+        Img(vt, "BoardEdge", Vector2.zero, new Vector2(1168, 408), sRound, BoardEdge, 1.6f);
+        Img(vt, "Board", Vector2.zero, new Vector2(1158, 398), sRound, Cream, 1.6f);
+        panel.veil = veil.gameObject;
+
+        // the phase's name, the map under it; the clock on the right
+        panel.liveTitle = LiveTxt(vt, "Title", new Vector2(-165, 152), new Vector2(760, 52), "", rocket, 38, Felt, TextAlignmentOptions.Left);
+        panel.liveMap = LiveTxt(vt, "Map", new Vector2(-165, 112), new Vector2(760, 24), "", future, 16, Ink, TextAlignmentOptions.Left);
+        panel.liveClock = LiveTxt(vt, "Clock", new Vector2(395, 140), new Vector2(300, 66), "", rocket, 54, C("1e190f"), TextAlignmentOptions.Right);
+
+        // the track: build, hide, hunt, end
+        Img(vt, "Path", new Vector2(0, TrackY), new Vector2(3 * TrackStep, 10), sDash, C("dcc89e"), 2f);
+        string[] stop = { "Build", "Hide", "Hunt", "End" };
+        int[] stopColour = { 0, 2, 1, 3 };   // (each picture on a colour it stands out from)
+        for (int i = 0; i < 4; i++)
+        {
+            var tile = Img(vt, "Stop " + stop[i], new Vector2(TrackX0 + i * TrackStep, TrackY), new Vector2(110, 88), sTile, RowColour[stopColour[i]], 2f);
+            if (i == 0)
+            {
+                // a building going up: the house on its crates
+                Img(tile.transform, "Crate0", new Vector2(-22, -14), new Vector2(30, 30), Icon("crate"), Color.white);
+                Img(tile.transform, "Home", new Vector2(10, 4), new Vector2(56, 56), Icon("home"), Color.white);
+            }
+            else Img(tile.transform, "Icon", new Vector2(0, 2), new Vector2(60, 60), Icon(i == 1 ? "meeple_hide" : i == 2 ? "meeple_hunt" : "trophy"), Color.white);
+        }
+        // the marker is the hourglass (it turns over now and again): at a stop's corner, as the board's meeples sit
+        var mk = Img(vt, "Hourglass", new Vector2(TrackX0 + MarkerDx, TrackY + MarkerDy), new Vector2(56, 56), Icon("hourglass"), Color.white);
+        panel.liveMarker = mk.rectTransform; panel.veilHourglass = mk.rectTransform;
+
+        // the bench: a meeple per player; beside it what the build is doing (while it loads), the last catches
+        // (during the hunt) and who won (at the end)
+        Img(vt, "Bench", new Vector2(-255, -124), new Vector2(580, 104), sRound, C("e9dab6"), 2.2f);
+        var meeples = Rect(vt, "Meeples", new Vector2(-255, -124), new Vector2(560, 80));
+        panel.liveMeeples = new Image[32];
+        for (int i = 0; i < 32; i++)
+        {
+            var m = Img(meeples, "Meeple" + i, Vector2.zero, new Vector2(34, 34), Icon("meeple_hide"), Color.white);
+            m.gameObject.SetActive(false);
+            panel.liveMeeples[i] = m;
+        }
+        panel.liveEvents = LiveTxt(vt, "Notes", new Vector2(305, -124), new Vector2(480, 104), "", future, 18, Ink, TextAlignmentOptions.Left);
+        panel.liveEvents.enableWordWrapping = true; panel.liveEvents.lineSpacing = 18f;
+        veil.gameObject.SetActive(false);
+        return veil;
+    }
+
+    // the match screen alone, in the open scene (where BuildPanel puts it), then the text bake
+    [MenuItem("PropHunt/Rebuild match screen")]
+    public static void RebuildVeil()
+    {
+        var panel = Object.FindObjectOfType<PHPanel>(true);
+        if (panel == null) { Debug.LogWarning("[prophunt] no PHPanel in the open scene"); return; }
+        EnsureAssets();
+        var old = panel.transform.Find("Veil");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        BuildVeil(panel, panel.transform).transform.SetAsLastSibling();
+        UdonSharpEditorUtility.CopyProxyToUdon(panel);
+        TextBaker.Bake();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(panel.gameObject.scene);
     }
 
     static PHPanelTile AddTile(GameObject go, Button b, int index)
