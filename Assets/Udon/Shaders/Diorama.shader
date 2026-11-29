@@ -32,6 +32,9 @@ Shader "PropHunt/Diorama"
             #pragma target 3.5
             #include "UnityCG.cginc"
             #include "Assets/Resources/Shaders/Holo.cginc"
+            float _ClipY, _DitherY;
+            float4 _Box;
+            float _CutAway, _CutStub, _CutLevel, _CutBand;
             float _BuildT0, _BuildSweep, _BuildDelay;
             float4 _BuildSize;
             // a piece's birth in the table's build: the 4 m cell it stands in (a wall on a grid line belongs to the cell
@@ -53,9 +56,6 @@ Shader "PropHunt/Diorama"
                 float order = (cell.y + 0.8 * cell.x / cols + 0.5 * j) / (rows + 1.0);
                 return _BuildT0 + _BuildDelay + order * _BuildSweep + max(lv, 0.0) * 1.2;
             }
-            float _ClipY, _DitherY;
-            float4 _Box;
-            float _CutAway, _CutStub, _CutLevel, _CutBand;
             sampler2D _UdonPHIndoor;      // (MapBuilderUdon.IndoorMap: a texel a cell, red the building's top in 5 cm steps)
             float4 _UdonPHIndoorArea;     // (x, y: 1 / its size in metres; z: 1 while a map is up)
             // is the cell holding map point p (the map's metres) inside a building at height y?
