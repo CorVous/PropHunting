@@ -98,6 +98,15 @@ public static partial class LobbyBuilder
         return t;
     }
 
+    // a text the code fills (PHPanel's live view): it shrinks to fit (down to 55 %), never past its box
+    static TextMeshProUGUI LiveTxt(Transform parent, string name, Vector2 pos, Vector2 size, string s, TMP_FontAsset f, float fs, Color c, TextAlignmentOptions al)
+    {
+        var t = Txt(parent, name, pos, size, s, f, fs, c, al);
+        t.enableAutoSizing = true; t.fontSizeMax = fs; t.fontSizeMin = fs * 0.55f;
+        t.overflowMode = TextOverflowModes.Truncate;
+        return t;
+    }
+
     static Transform Canvas(Transform parent, string name, Vector3 localPos, Quaternion rot, Vector2 size, float scale, bool interactive)
     {
         var go = new GameObject(name);
@@ -263,11 +272,26 @@ public static partial class LobbyBuilder
         panel.meepleHunt = Icon("meeple_hunt"); panel.meepleHide = Icon("meeple_hide");
 
         // the lock during a round: dims the board, blocks the buttons
-        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, new Color(0.06f, 0.06f, 0.09f, 0.62f));
+        // (Cor, 2026-11-29: "much more detailed") the veil shows the round live: the phase and its clock, the map's build
+        // with a bar while it loads, the map, the players and the round's catches (PHPanel.LiveRefresh fills it)
+        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, new Color(0.06f, 0.06f, 0.09f, 0.9f));
         veil.raycastTarget = true;
-        var hg = Img(veil.transform, "Hourglass", new Vector2(-190, 0), new Vector2(86, 86), Icon("hourglass"), Color.white);
-        Txt(veil.transform, "Text", new Vector2(70, 0), new Vector2(420, 50), "Round in progress...", rocket, 32, Color.white, TextAlignmentOptions.Left);
+        var vt = veil.transform;
+        var hg = Img(vt, "Hourglass", new Vector2(-530, 160), new Vector2(64, 64), Icon("hourglass"), Color.white);
         panel.veil = veil.gameObject; panel.veilHourglass = hg.rectTransform;
+        panel.liveTitle = LiveTxt(vt, "Title", new Vector2(-140, 160), new Vector2(700, 60), "", rocket, 40, Color.white, TextAlignmentOptions.Left);
+        panel.liveClock = LiveTxt(vt, "Clock", new Vector2(400, 160), new Vector2(320, 70), "", rocket, 56, Color.white, TextAlignmentOptions.Right);
+        panel.liveStep = LiveTxt(vt, "Step", new Vector2(0, 100), new Vector2(1120, 36), "", future, 22, C("dfe8df"), TextAlignmentOptions.Left);
+        var liveBar = Img(vt, "Bar", new Vector2(0, 66), new Vector2(1120, 12), null, new Color(1f, 1f, 1f, 0.14f));
+        var fill = Img(liveBar.transform, "Fill", new Vector2(-560, 0), new Vector2(1120, 12), null, C("9bd18a"));
+        fill.rectTransform.pivot = new Vector2(0f, 0.5f);
+        fill.rectTransform.localScale = new Vector3(0f, 1f, 1f);
+        panel.liveBar = liveBar.gameObject; panel.liveBarFill = fill.rectTransform;
+        liveBar.gameObject.SetActive(false);
+        Txt(vt, "MapHead", new Vector2(-290, 24), new Vector2(540, 28), "MAP", future, 18, C("e1cfa5"), TextAlignmentOptions.Left);
+        panel.liveMap = LiveTxt(vt, "Map", new Vector2(-290, -86), new Vector2(540, 190), "", future, 24, Color.white, TextAlignmentOptions.TopLeft);
+        Txt(vt, "PlayersHead", new Vector2(290, 24), new Vector2(540, 28), "PLAYERS", future, 18, C("e1cfa5"), TextAlignmentOptions.Left);
+        panel.livePlayers = LiveTxt(vt, "Players", new Vector2(290, -86), new Vector2(540, 190), "", future, 24, Color.white, TextAlignmentOptions.TopLeft);
         veil.gameObject.SetActive(false);
 
         // the host bar: who hosts, and Unlock / Claim (the host can always be handed over, even during a round)
