@@ -119,6 +119,11 @@ public class PHReplay : UdonSharpBehaviour
     bool shownOpen;
     int clockShown = -1;
     Color[] palette;
+    // (Cor, 2026-11-29) a small triangle under each name, pointing down at the player, and a hider's prop outlined in
+    // the name's colour (PHMiniMap's outline: the same copy again in its outline material, a child of the prop)
+    GameObject[] arrow; MaterialPropertyBlock arrowBlock;
+    GameObject[] outline;
+    const float ARROW_TOP = -0.8f, ARROW_TIP = -1.5f, ARROW_HALF = 0.45f;   // under the name's middle (map metres)
 
     void Start()
     {
@@ -137,8 +142,65 @@ public class PHReplay : UdonSharpBehaviour
             new Color(0.5f, 0.45f, 0.95f), new Color(0.35f, 0.75f, 0.95f), new Color(0.98f, 0.8f, 0.3f), new Color(0.55f, 0.85f, 0.45f),   // (slot 0 indigo, was salmon: Cor, it read as a second hunter)
             new Color(0.85f, 0.5f, 0.9f), new Color(1f, 0.62f, 0.2f), new Color(0.4f, 0.9f, 0.8f), new Color(0.95f, 0.55f, 0.7f) };
         if (game.text != null) game.text.Register(this);
+        MakeArrows();
+        outline = new GameObject[n];
         HideMarkers();
         Labels();
+    }
+
+    // the triangles: copies of a burst's sphere (its flat-colour material, no collider), given a triangle mesh, one under
+    // each name tag (so they turn with it to the viewer)
+    void MakeArrows()
+    {
+        int n = tracks.Length;
+        arrow = new GameObject[n];
+        arrowBlock = new MaterialPropertyBlock();
+        Mesh m = new Mesh();
+        m.name = "ReplayArrow";
+        m.vertices = new Vector3[] { new Vector3(-ARROW_HALF, ARROW_TOP, 0f), new Vector3(ARROW_HALF, ARROW_TOP, 0f), new Vector3(0f, ARROW_TIP, 0f) };
+        m.normals = new Vector3[] { Vector3.back, Vector3.back, Vector3.back };
+        m.triangles = new int[] { 0, 1, 2 };
+        m.RecalculateBounds();
+        for (int i = 0; i < n; i++)
+        {
+            if (popRenderer == null || i >= popRenderer.Length || popRenderer[i] == null || tags[i] == null) continue;
+            GameObject go = Instantiate(popRenderer[i].gameObject);
+            Transform t = go.transform;
+            t.SetParent(tags[i], false);
+            t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+            go.GetComponent<MeshFilter>().sharedMesh = m;
+            go.SetActive(true);
+            arrow[i] = go;
+        }
+    }
+
+    void ArrowColour(int i)
+    {
+        if (arrow == null || i >= arrow.Length || arrow[i] == null) return;
+        arrowBlock.SetColor("_Color", colour[i]);
+        arrow[i].GetComponent<MeshRenderer>().SetPropertyBlock(arrowBlock);
+    }
+
+    // a hider's prop outlined in their colour: a second copy, a child of the prop (it moves and hides with it)
+    void Outline(int i, int def)
+    {
+        Material om = mini.outlineMat;
+        if (om == null) return;
+        GameObject ol = Copy(builder.propPrefabs[def]);
+        Transform t = ol.transform;
+        t.SetParent(prop[i].transform, false);
+        t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
+        arrowBlock.SetColor("_Color", colour[i]);
+        MeshRenderer[] rs = ol.GetComponentsInChildren<MeshRenderer>(true);
+        for (int r = 0; r < rs.Length; r++)
+        {
+            Material[] ms = new Material[rs[r].sharedMaterials.Length];
+            for (int q = 0; q < ms.Length; q++) ms[q] = om;
+            rs[r].sharedMaterials = ms;
+            rs[r].SetPropertyBlock(arrowBlock);
+        }
+        outline[i] = ol;
+        ol.SetActive(!screened[i]);
     }
 
     public void _OnTextLanguage() { Labels(); }
@@ -440,9 +502,11 @@ public class PHReplay : UdonSharpBehaviour
             if (asProp && propDef[i] != def)
             {
                 if (prop[i] != null) Destroy(prop[i]);
+                outline[i] = null;
                 prop[i] = Copy(builder.propPrefabs[def]);
                 propDef[i] = def;
                 screened[i] = false;
+                Outline(i, def);
                 if (screen) Screen(i, true);
             }
             if (prop[i] != null)
@@ -471,7 +535,7 @@ public class PHReplay : UdonSharpBehaviour
                 tg.localPosition = at + new Vector3(0f, 3.2f, 0f);
                 Vector3 dd = tg.position - eye; dd.y = 0f;
                 if (dd.sqrMagnitude > 1e-4f) tg.rotation = Quaternion.LookRotation(dd, Vector3.up);
-                if (tagLabel[i].text == "") { tagLabel[i].text = Clean(tWho[i]); tagLabel[i].color = colour[i]; }
+                if (tagLabel[i].text == "") { tagLabel[i].text = Clean(tWho[i]); tagLabel[i].color = colour[i]; ArrowColour(i); }
             }
             // the tail: the last few seconds, when the sample changes
             LineRenderer lr = tails[i];
@@ -564,6 +628,7 @@ public class PHReplay : UdonSharpBehaviour
     void Screen(int i, bool on)
     {
         screened[i] = on;
+        if (outline != null && i < outline.Length && outline[i] != null) outline[i].SetActive(!on);   // (a see-through prop keeps no solid rim)
         Material lit = mini.propLit, dit = mini.propLitDither;
         if (lit != null && dit != null)
         {
@@ -707,6 +772,7 @@ public class PHReplay : UdonSharpBehaviour
             if (screened[i]) Screen(i, false);
             if (taunts != null && i < taunts.Length && taunts[i] != null) taunts[i].gameObject.SetActive(false);
             if (prop[i] != null) { Destroy(prop[i]); prop[i] = null; }
+            if (outline != null) outline[i] = null;
             propDef[i] = -2; tagLabel[i].text = "";
         }
     }
