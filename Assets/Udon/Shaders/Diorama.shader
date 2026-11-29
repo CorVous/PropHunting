@@ -12,6 +12,12 @@ Shader "PropHunt/Diorama"
         _CutStub ("Cutaway stub height above each level's floor (map m)", Float) = 0.5
         _CutLevel ("Cutaway level height (map m)", Float) = 2.74
         _CutBand ("Cutaway: half width of a wall line incl. facade (map m)", Float) = 0.47
+        // the build on the table (Cor, 2026-11-29; Holo.cginc), per renderer by property block (PHMiniMap.Snap): when the
+        // sweep began (PHMiniMap's clock), how long it takes, this mesh's delay, the map's size (map m)
+        _BuildT0 ("Build: start (s)", Float) = -100000
+        _BuildSweep ("Build: sweep (s)", Float) = 8
+        _BuildDelay ("Build: this mesh's delay (s)", Float) = 0
+        _BuildSize ("Build: map width, depth (map m)", Vector) = (40, 40, 0, 0)
     }
     SubShader
     {
@@ -23,7 +29,30 @@ Shader "PropHunt/Diorama"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma target 3.5
             #include "UnityCG.cginc"
+            #include "Assets/Resources/Shaders/Holo.cginc"
+            float _BuildT0, _BuildSweep, _BuildDelay;
+            float4 _BuildSize;
+            // a piece's birth in the table's build: the 4 m cell it stands in (a wall on a grid line belongs to the cell
+            // it runs along), swept a row at a time from the map's z = 0 like the builder, a little jitter, upper
+            // storeys after the ground floor. PHMiniMap.BuildBorn works out the same for the props.
+            float BuildBorn(float3 op, float3 on, out float h)
+            {
+                float lv = floor((op.y + 0.05) / _CutLevel);
+                h = op.y - lv * _CutLevel;
+                float2 g = abs(op.xz - round(op.xz / 4.0) * 4.0);
+                float2 cell = floor(op.xz / 4.0);
+                float3 an = abs(on);
+                if (an.y < 0.5) { if (an.x > an.z) cell.x = round(op.x / 4.0); else cell.y = round(op.z / 4.0); }
+                else if (g.y < 0.25) cell.y = round(op.z / 4.0);
+                else if (g.x < 0.25) cell.x = round(op.x / 4.0);
+                float cols = max(1.0, ceil(_BuildSize.x / 4.0)), rows = max(1.0, ceil(_BuildSize.y / 4.0));
+                cell = clamp(cell, 0.0, float2(cols - 1.0, rows - 1.0));
+                float j = frac(sin(cell.x * 12.9898 + cell.y * 78.233) * 43758.5453);
+                float order = (cell.y + 0.8 * cell.x / cols + 0.5 * j) / (rows + 1.0);
+                return _BuildT0 + _BuildDelay + order * _BuildSweep + max(lv, 0.0) * 1.2;
+            }
             float _ClipY, _DitherY;
             float4 _Box;
             float _CutAway, _CutStub, _CutLevel, _CutBand;
@@ -88,7 +117,15 @@ Shader "PropHunt/Diorama"
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c = GammaToLinearSpace(c);
                 #endif
-                return fixed4(c * l, 1);
+                float3 lit = c * l;
+                // the table's build: a piece rises as a hologram, then takes its colour (a built map: no cost but this test)
+                if (_UdonPHHoloNow - _BuildT0 < _BuildSweep + 12.0)
+                {
+                    float hh;
+                    float born = BuildBorn(i.op, normalize(i.on), hh);
+                    lit = Holo(hh, born, i.pos.xy, lit);
+                }
+                return fixed4(lit, 1);
             }
             ENDCG
         }

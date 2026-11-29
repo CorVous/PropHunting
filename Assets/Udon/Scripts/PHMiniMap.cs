@@ -29,6 +29,11 @@ public class PHMiniMap : UdonSharpBehaviour
     // (the round's replay with the upper floors off, Cor 2026-11-22: they stay, drawn as a see-through screen) the
     // props' own material and its screened twin (PropHunt/LitDither), swapped on the upper floors' copies
     public Material propLit, propLitDither;
+    // (Cor, 2026-11-29: "can players also watch the map being built on the replay table?") the round's map builds on
+    // the table for whoever is not in the round: the ground and the walls rise a cell at a time (PropHunt/Diorama's
+    // build sweep), each prop as the builder makes it, as a blue dithered hologram turning to its colour (Holo.cginc;
+    // the props in this material, PropHunt/LitHolo, until they have turned)
+    public Material propLitHolo;
     public Material dioMat;              // PropHunt/Diorama on the walls: cut above _ClipY when the upper floors are off
     public Transform propRoot;           // the map's props in miniature (under model)
     public Material outlineMat;
@@ -76,7 +81,15 @@ public class PHMiniMap : UdonSharpBehaviour
     const int PROPS_A_FRAME = 6, SCAN_A_FRAME = 200;   // copies a frame, and emits looked at a frame (grass tufts skipped)
     bool propsUpperOn = true;
     bool propsDither;                    // the upper floors' props as Apply last left them: screened
-    MeshRenderer[] upperR = new MeshRenderer[0]; int nUpperR;   // the upper floors' copies' PropLit renderers            // the upper floors' map props as Apply last left them
+    MeshRenderer[] upperR = new MeshRenderer[0]; int nUpperR;
+    // the build on the table
+    int liveRound = -1;                  // the round whose map the table is building (or built) while it is played
+    bool liveShow;                       // the table shows this round's map now
+    float buildT0 = -100000f, buildSweep = 8f;
+    MaterialPropertyBlock buildBlock, holoBlock, noBlock;
+    MeshRenderer[] holoR = new MeshRenderer[0]; float[] holoDone = new float[0]; bool[] holoUpper = new bool[0]; int nHolo, holoScan;
+    int holoNowId; float nextWaiting;
+    const float HOLO_RISE = 3.2f, HOLO_TINT = 0.8f, HOLO_TOP = 2.9f, LEVEL_H = 2.74f;   // (Holo.cginc, PropHunt/Diorama's _CutLevel)   // the upper floors' copies' PropLit renderers            // the upper floors' map props as Apply last left them
     Color[] palette;
 
     void Start()
@@ -94,6 +107,8 @@ public class PHMiniMap : UdonSharpBehaviour
             new Color(0.5f, 0.45f, 0.95f), new Color(0.35f, 0.75f, 0.95f), new Color(0.98f, 0.8f, 0.3f), new Color(0.55f, 0.85f, 0.45f),
             new Color(0.85f, 0.5f, 0.9f), new Color(1f, 0.62f, 0.2f), new Color(0.4f, 0.9f, 0.8f), new Color(0.95f, 0.55f, 0.7f) };
         if (game.text != null) game.text.Register(this);
+        holoNowId = VRCShader.PropertyToID("_UdonPHHoloNow");
+        buildBlock = new MaterialPropertyBlock(); holoBlock = new MaterialPropertyBlock(); noBlock = new MaterialPropertyBlock();
         Show(false);
     }
 
@@ -102,15 +117,135 @@ public class PHMiniMap : UdonSharpBehaviour
     void SetTitle()
     {
         if (game.text == null) return;
-        if (title != null) title.text = game.text.Get("mini.title");
-        if (waiting != null) waiting.text = game.text.Get("mini.waiting");
+        if (title != null) title.text = game.text.Get(liveShow || Building() ? "mini.live" : "mini.title");
+        if (waiting != null) waiting.text = Building() ? game.text.F1("hud.loading", Mathf.FloorToInt(BuildFraction() * 100f).ToString()) : game.text.Get("mini.waiting");
         if (upperLabel != null) upperLabel.text = game.text.Get(upperOn ? "mini.upperOn" : "mini.upperOff");
         if (soloLabel != null) soloLabel.text = solo < 0 || solo >= nameOf.Length ? game.text.Get("mini.all") : Clean(nameOf[solo]);
+    }
+
+    // ------------------------------------------------------------------ the build on the table
+    // watching the round from outside it (no part in it): the table shows its map building
+    bool Watching()
+    {
+        int ph = game.phase;
+        if (ph < PHGame.PH_LOADING || ph > PHGame.PH_HUNT) return false;
+        int sl = game.SlotOf(Networking.LocalPlayer.playerId);
+        return sl < 0 || game.RoleOf(sl) == PHGame.ROLE_NONE;
+    }
+
+    // the map is generating, the table waits for its walls (the waiting card counts it up)
+    bool Building() { return Watching() && liveRound != game.round; }
+
+    // (as the host panel's live view, PHPanel.BuildFraction)
+    float BuildFraction()
+    {
+        if (game.MapReady) return 1f;
+        if (builder.busy || builder.built) return 0.7f + 0.3f * Mathf.Clamp01(builder.progress);
+        return 0.7f * Mathf.Clamp01(game.gen.progressPermille / 1000f);
+    }
+
+    // this round's walls are up in the builder (not the last map's: the builder clears them when the map begins)
+    bool WallsUp()
+    {
+        if (builder.wallsFilter == null || builder.wallsFilter.sharedMesh == null) return false;
+        return game.MapReady || (builder.busy && builder.stage != 6 && builder.stage != 1 && builder.stage != 2 && builder.stage != 20 && builder.stage != 21 && builder.stage != 22);
+    }
+
+    // the sweep starts now: the ground's cells first, the walls a little after each, a row at a time
+    void SetBuild(float t0)
+    {
+        buildT0 = t0;
+        buildSweep = Mathf.Clamp(Mathf.Ceil(siteD / 4f) * 0.5f, 4f, 12f);
+        buildBlock.SetFloat("_BuildT0", t0);
+        buildBlock.SetFloat("_BuildSweep", buildSweep);
+        buildBlock.SetVector("_BuildSize", new Vector4(siteW, siteD, 0f, 0f));
+        buildBlock.SetFloat("_BuildDelay", 0f);
+        if (dioGround != null) dioGround.GetComponent<MeshRenderer>().SetPropertyBlock(buildBlock);
+        buildBlock.SetFloat("_BuildDelay", 0.4f);
+        if (dioWalls != null) dioWalls.GetComponent<MeshRenderer>().SetPropertyBlock(buildBlock);
+    }
+
+    // when the piece at map point p (map metres) is born in the sweep (PropHunt/Diorama's BuildBorn), plus a delay
+    float BornAt(Vector3 p, float delay)
+    {
+        float cols = Mathf.Max(1f, Mathf.Ceil(siteW / 4f)), rows = Mathf.Max(1f, Mathf.Ceil(siteD / 4f));
+        float cx = Mathf.Clamp(Mathf.Floor(p.x / 4f), 0f, cols - 1f), cz = Mathf.Clamp(Mathf.Floor(p.z / 4f), 0f, rows - 1f);
+        float lv = Mathf.Max(0f, Mathf.Floor((p.y + 0.05f) / LEVEL_H));
+        float j = Mathf.Sin(cx * 12.9898f + cz * 78.233f) * 43758.5453f; j -= Mathf.Floor(j);
+        float order = (cz + 0.8f * cx / cols + 0.5f * j) / (rows + 1f);
+        return buildT0 + delay + order * buildSweep + lv * 1.2f;
+    }
+
+    bool HoloOn() { return Time.time < buildT0 + buildSweep + 12f; }
+
+    // a copy just put on the table during the build: its lit parts rise as a hologram from its cell's turn on
+    void Holo(GameObject go, Vector3 mapAt, int salt, bool upper)
+    {
+        if (propLitHolo == null || propLit == null || !HoloOn()) return;
+        float j = Mathf.Sin(salt * 3.731f) * 1000f; j -= Mathf.Floor(j);
+        float born = Mathf.Max(Time.time, BornAt(mapAt, 1.0f + 0.6f * j));
+        holoBlock.SetFloat("_HoloBorn", born);
+        holoBlock.SetFloat("_HoloBase", go.transform.position.y);
+        holoBlock.SetFloat("_HoloScale", model.localScale.x);
+        MeshRenderer[] rs = go.GetComponentsInChildren<MeshRenderer>(true);
+        for (int q = 0; q < rs.Length; q++)
+        {
+            if (rs[q].sharedMaterial != propLit) continue;
+            rs[q].sharedMaterial = propLitHolo;
+            rs[q].SetPropertyBlock(holoBlock);
+            if (nHolo >= holoR.Length)
+            {
+                int m = Mathf.Max(256, holoR.Length * 2);
+                MeshRenderer[] r2 = new MeshRenderer[m]; System.Array.Copy(holoR, r2, nHolo); holoR = r2;
+                float[] d2 = new float[m]; System.Array.Copy(holoDone, d2, nHolo); holoDone = d2;
+                bool[] u2 = new bool[m]; System.Array.Copy(holoUpper, u2, nHolo); holoUpper = u2;
+            }
+            holoR[nHolo] = rs[q]; holoDone[nHolo] = born + HOLO_TOP / HOLO_RISE + HOLO_TINT + 0.1f; holoUpper[nHolo] = upper; nHolo++;
+        }
+    }
+
+    // the copies that have turned go back to the props' own material (batched again), a few dozen looked at a frame
+    void HoloSettle()
+    {
+        if (nHolo == 0) return;
+        float now = Time.time;
+        for (int n = 0; n < 48 && nHolo > 0; n++)
+        {
+            if (holoScan >= nHolo) holoScan = 0;
+            int k = holoScan;
+            if (holoR[k] == null) { Drop(k); continue; }
+            if (now < holoDone[k]) { holoScan++; continue; }
+            if (holoR[k].sharedMaterial == propLitHolo) holoR[k].sharedMaterial = propsDither && holoUpper[k] ? propLitDither : propLit;
+            holoR[k].SetPropertyBlock(noBlock);
+            Drop(k);
+        }
+    }
+
+    void Drop(int k)
+    {
+        nHolo--;
+        holoR[k] = holoR[nHolo]; holoDone[k] = holoDone[nHolo]; holoUpper[k] = holoUpper[nHolo];
+        holoR[nHolo] = null;
     }
 
     void Update()
     {
         int phase = game.phase;
+        VRCShader.SetGlobalFloat(holoNowId, Time.time);
+        // the round's map building on the table, for whoever watches from the lobby: as soon as its walls are up
+        bool watching = Watching();
+        if (watching && liveRound != game.round && WallsUp())
+        {
+            if (nMapProp > 0 || nFence > 0) ClearProps();
+            Snap();
+            SetBuild(Time.time);
+            liveRound = game.round; snapRound = game.round; snapAt = -1f;
+            SetTitle();
+        }
+        bool live = watching && liveRound == game.round;
+        if (live != liveShow) { liveShow = live; SetTitle(); }
+        if (!liveShow && Building() && waiting != null && Time.time >= nextWaiting) { nextWaiting = Time.time + 0.5f; SetTitle(); }
+        HoloSettle();
         // a new round's map: the miniature takes its meshes a moment after it is built (the scenery is merged last)
         if (game.MapReady && game.round != snapRound && phase != PHGame.PH_LOBBY)
         {
@@ -126,14 +261,16 @@ public class PHMiniMap : UdonSharpBehaviour
         // (Cor, 2026-11-22: the old summary is gone, the paths, the pins and the hiding spots; the round's replay
         // (PHReplay) is the diorama's view now, so nothing is sampled for it any more)
         // shown from the reveal until the next map starts loading (and only while the miniature has its map)
-        bool show = hasData && snapRound == recRound && dioWalls.sharedMesh != null && (phase == PHGame.PH_END || phase == PHGame.PH_LOBBY);
-        if (show && shownRound != recRound)
+        bool show = (hasData && snapRound == recRound && dioWalls.sharedMesh != null && (phase == PHGame.PH_END || phase == PHGame.PH_LOBBY)) || liveShow;
+        int viewRound = liveShow ? game.round : recRound;
+        if (show && shownRound != viewRound)
         {
-            shownRound = recRound;
+            shownRound = viewRound;
             for (int i = 0; i < npts.Length; i++) EndStay(i);
             FillList(); drawNext = 0; ClearProps();
         }
         if (content.activeSelf != show) Show(show);
+        if (list != null && list.gameObject.activeSelf != (show && !liveShow)) list.gameObject.SetActive(show && !liveShow);   // (no summary of a round still on)
         if (!show && nMapProp > 0) DropSomeProps();
         // Perf: a path or a prop a frame (all at once was a hitch at END)
         if (show && drawNext < paths.Length) { drawNext = paths.Length; propNext = 0; fenceNext = 0; Apply(); }
@@ -168,7 +305,8 @@ public class PHMiniMap : UdonSharpBehaviour
     void BeginRound()
     {
         if (recRound == game.round) return;
-        recRound = game.round; hasData = true; shownRound = -1;
+        recRound = game.round; hasData = true;
+        if (liveRound != game.round) shownRound = -1;   // (a table building this round's map keeps going)
         nextSample = 0f; huntStart = Time.time;
         for (int i = 0; i < npts.Length; i++)
         {
@@ -278,6 +416,7 @@ public class PHMiniMap : UdonSharpBehaviour
         Place(dioWalls, builder.wallsFilter);
         // (no scenery tiles: they run past the map's edge, Cor: only the game area)
         for (int i = 0; i < dioScenery.Length; i++) dioScenery[i].gameObject.SetActive(false);
+        SetBuild(-100000f);   // (built at once; the round's build on the table starts its sweep after this)
     }
 
     float siteW, siteD;
@@ -307,7 +446,7 @@ public class PHMiniMap : UdonSharpBehaviour
         for (int i = 0; i < shownProp.Length; i++) if (shownProp[i] != null) { Destroy(shownProp[i]); shownProp[i] = null; }
         for (int i = 0; i < shownOutline.Length; i++) if (shownOutline[i] != null) { Destroy(shownOutline[i]); shownOutline[i] = null; }
         for (int i = 0; i < nMapProp; i++) if (mapProp[i] != null) { Destroy(mapProp[i]); mapProp[i] = null; }
-        nMapProp = 0; propNext = 99999; solo = -1; nUpperR = 0;
+        nMapProp = 0; propNext = 99999; solo = -1; nUpperR = 0; nHolo = 0; holoScan = 0;
         for (int i = 0; i < nFence; i++) if (fence[i] != null) { Destroy(fence[i]); fence[i] = null; }
         nFence = 0; fenceNext = 99999;
         for (int i = 0; i < pins.Length; i++) { pins[i].gameObject.SetActive(false); pinLabel[i].text = ""; }
@@ -438,7 +577,10 @@ public class PHMiniMap : UdonSharpBehaviour
         int[] ed = builder.gen.emitDef, fl = builder.gen.defFlags;
         if (mapProp.Length < objs.Length) { mapProp = new GameObject[objs.Length]; mapUpper = new bool[objs.Length]; }
         int scan = 0;
-        for (int n = 0; n < PROPS_A_FRAME && scan < SCAN_A_FRAME && propNext < objs.Length; propNext++)
+        // (while the map builds: only those the builder has made, in its order)
+        int made = objs.Length;
+        if (builder.busy) made = builder.stage == 3 ? Mathf.Min(builder.cursor, objs.Length) : (builder.stage == 5 || builder.stage == 4 ? objs.Length : 0);
+        for (int n = 0; n < PROPS_A_FRAME && scan < SCAN_A_FRAME && propNext < made; propNext++)
         {
             scan++;
             GameObject src = objs[propNext];
@@ -464,6 +606,7 @@ public class PHMiniMap : UdonSharpBehaviour
                     if (propsDither) rs[q].sharedMaterial = propLitDither;
                 }
             }
+            Holo(go, builder.ToLocal(st.position), propNext, mapUpper[nMapProp]);
             mapProp[nMapProp++] = go;
             n++;
         }
@@ -510,6 +653,7 @@ public class PHMiniMap : UdonSharpBehaviour
             Transform[] parts = go.GetComponentsInChildren<Transform>(true);
             for (int q = 0; q < parts.Length; q++) parts[q].gameObject.layer = 0;
             go.SetActive(true);
+            Holo(go, at + origin, fenceNext + 7919, false);
             fence[nFence++] = go;
             n++;
         }

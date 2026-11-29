@@ -52,6 +52,12 @@ public static partial class LobbyBuilder
         if (mm.propLit != null) litDither.CopyPropertiesFromMaterial(mm.propLit);
         litDither.shader = Shader.Find("PropHunt/LitDither"); litDither.enableInstancing = true; EditorUtility.SetDirty(litDither);
         mm.propLitDither = litDither;
+        // ...and its hologram twin (PropHunt/LitHolo): a prop rising on the table as the map builds (Cor, 2026-11-29)
+        var litHolo = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udon/Generated/PropLitHolo.mat");
+        if (litHolo == null) { litHolo = new Material(Shader.Find("PropHunt/LitHolo")) { name = "PropLitHolo" }; AssetDatabase.CreateAsset(litHolo, "Assets/Udon/Generated/PropLitHolo.mat"); }
+        if (mm.propLit != null) litHolo.CopyPropertiesFromMaterial(mm.propLit);
+        litHolo.shader = Shader.Find("PropHunt/LitHolo"); litHolo.enableInstancing = false; EditorUtility.SetDirty(litHolo);
+        mm.propLitHolo = litHolo;
         var olMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Udon/Generated/DioramaOutline.mat");
         if (olMat == null) { olMat = new Material(Shader.Find("PropHunt/DioramaOutline")) { name = "DioramaOutline" }; AssetDatabase.CreateAsset(olMat, "Assets/Udon/Generated/DioramaOutline.mat"); }
         olMat.shader = Shader.Find("PropHunt/DioramaOutline"); olMat.enableInstancing = false; EditorUtility.SetDirty(olMat);
