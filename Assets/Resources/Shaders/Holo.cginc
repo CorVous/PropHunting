@@ -32,9 +32,9 @@ float3 Holo(float h, float born, float2 pix, float3 col)
     clip(top - h);
     float k = saturate((t - HOLO_TOP / HOLO_RISE) / HOLO_TINT);   // 0 the hologram .. 1 its own colour
     // the dots fill in as it turns
-    clip(lerp(0.5, 1.02, k) - HoloBayer(pix));
+    clip(lerp(0.62, 1.02, k) - HoloBayer(pix));
     float edge = saturate(1.0 - (top - h) / 0.3) * (1.0 - k);   // a bright line where it is rising
-    float3 holo = float3(0.25, 0.62, 1.0) * (0.85 + 1.4 * edge);
+    float3 holo = float3(0.02, 0.16, 1.0) * (1.0 + 1.8 * edge);
     return lerp(holo, col, k * k);
 }
 
