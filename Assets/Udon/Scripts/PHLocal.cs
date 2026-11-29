@@ -167,6 +167,14 @@ public class PHLocal : UdonSharpBehaviour
 
     public void OnSlotChanged(PHSlot s) { }
 
+    // the lobby's tidy-up of this player's prop, when their slot found them still in it there (PHSlot.StrayRoundCheck)
+    public void StrayTidy()
+    {
+        body.End();
+        RestoreEye();
+        SetFrozen(false);
+    }
+
     // ------------------------------------------------------------------ landing on the map (Cor, playtest 2026-11-20)
     // A hider lands on one of the map's spawn cells (MapGenUdon: cells with room round them, off the walls), facing the
     // longest clear way from it (MapGenUdon.SpawnFacing) instead of a random way that could look into a wall.
@@ -758,7 +766,9 @@ public class PHLocal : UdonSharpBehaviour
         }
         int myId = Networking.LocalPlayer.playerId;
         bool meGhost = IsGhost();
-        bool reveal = game.phase == PHGame.PH_END;
+        // (outside a round nobody hides: a slot still marked hiding there is stale, and asking its player to sit again
+        // kept a laggy hider in their prop in the lobby, playtest 2026-11-28; their own slot stands them up, PHSlot)
+        bool round = game.phase == PHGame.PH_BRIEF || game.phase == PHGame.PH_HIDE || game.phase == PHGame.PH_HUNT;
         for (int i = 0; i < n; i++)
         {
             PHSlot s = game.slots[i];
@@ -773,10 +783,10 @@ public class PHLocal : UdonSharpBehaviour
             // (never the station this player sits in: for a moment its slot may not count as theirs, and parking it then
             // carried them 400 m under the map; PHLocal.UpdateStrayStation lets them out if it really is someone else's)
             if (pid == 0 || pid == myId || s.seated) { watchLeak[i] = 0; continue; }
-            bool hidden = (s.hiding || (s.ghost && !meGhost)) && !reveal;
+            bool hidden = (s.hiding || (s.ghost && !meGhost)) && round;
             // (a hunter carried into this copy, PHSlot.afoot, is drawn at their seat here once this client has had
             // their enter event; one it missed, a late joiner's, is asked for again the same way)
-            bool carried = !hidden && s.afoot && !reveal;
+            bool carried = !hidden && s.afoot && round;
             // (a fellow hider this client draws at their prop, SEE HIDERS: their seat is there, PHSlot.UpdateRemote; parking
             // it fought that every half second, and the player seen at the prop was taken for a leak)
             bool atProp = hidden && s.ShownAtProp();
