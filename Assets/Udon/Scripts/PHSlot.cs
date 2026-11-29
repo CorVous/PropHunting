@@ -360,8 +360,9 @@ public class PHSlot : UdonSharpBehaviour
             float y = me.GetRotation().eulerAngles.y;
             if ((p - walkPos).sqrMagnitude > 0.0025f || Mathf.Abs(Mathf.DeltaAngle(y, Yaw())) > 5f) { walkPos = p; walkYaw = WireYaw(y, afoot); Send(); }
         }
+        StrayRoundCheck();
         // (not during the END reveal: everyone walks free then, Cor)
-        if ((hiding || ghost || wantAfoot) && !seated && Time.time >= nextSit && game.phase != PHGame.PH_END)
+        if ((hiding || ghost || wantAfoot) && !seated && Time.time >= nextSit && RoundPhase(game.phase))
         {
             nextSit = Time.time + 1f;   // (every second until the enter event comes: a hider standing free is seen)
             station.UseStation(me);
@@ -370,6 +371,34 @@ public class PHSlot : UdonSharpBehaviour
             sitTries++;
             if (sitTries == 4) game.Warn("cannot seat this player (tried 4 s): their avatar may not be humanoid; they stay visible");
         }
+    }
+
+    // the phases a player may sit in this station: the round's own (not the END reveal, not the lobby or the loading)
+    bool RoundPhase(int ph) { return ph == PHGame.PH_BRIEF || ph == PHGame.PH_HIDE || ph == PHGame.PH_HUNT; }
+
+    // A round's seat kept after the round (playtest 2026-11-28: a laggy late joiner stayed a hider, seated in their
+    // prop, through the reveal and on in the lobby; every time they got out they were seated again, by their own
+    // slot and by the other clients' watch). The tidy-up is PHLocal.OnPhase's; this behaviour does it again on its own,
+    // so a missed or failed OnPhase (PHLocal stopped, the slot not yet theirs then) cannot keep anyone in a prop:
+    // in the lobby or the loading nobody hides, is a ghost or is afoot; in the reveal nobody sits.
+    bool strayLogged;
+
+    void StrayRoundCheck()
+    {
+        int ph = game.phase;
+        if (ph == PHGame.PH_LOBBY || ph == PHGame.PH_LOADING)
+        {
+            if (!(hiding || ghost || wantAfoot || afoot || seated)) { strayLogged = false; return; }
+            if (!strayLogged) { strayLogged = true; game.Warn("stray round state in phase " + ph + " (hiding=" + hiding + " ghost=" + ghost + " seated=" + seated + "): standing up"); }
+            StopHiding();
+            if (game.local != null) game.local.StrayTidy();
+        }
+        else if (ph == PHGame.PH_END && seated)
+        {
+            if (!strayLogged) { strayLogged = true; game.Warn("still seated in the reveal: standing up"); }
+            LeaveSeatForReveal();
+        }
+        else strayLogged = false;
     }
 
     // A hider who thinks they are seated but stands somewhere else: VRChat can drop a player out of a station
@@ -857,7 +886,7 @@ public class PHSlot : UdonSharpBehaviour
     [NetworkCallable]
     public void RequestReseat()
     {
-        if (!IsMine || !(hiding || ghost || wantAfoot) || game.phase == PHGame.PH_END) return;
+        if (!IsMine || !(hiding || ghost || wantAfoot) || !RoundPhase(game.phase)) return;
         if (Time.time - reseatAt < 2f) return;   // (several clients asking at once: one re-seat)
         // (just sat down: a viewer can ask before the enter event reached it; a re-seat now would only flash the hider
         // to everyone. A viewer still missing it asks again in a few seconds, PHLocal.UpdateWatch)

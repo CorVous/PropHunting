@@ -959,6 +959,31 @@ public class PHGame : UdonSharpBehaviour
             if (me != null && me.readyRound != round && RoleOf(SlotOf(Networking.LocalPlayer.playerId)) != ROLE_NONE) me.ReportReady(round);
         }
         if (IsHost) { HostSweep(); HostTick(); HostHandover(); }   // (HostVotes: the scrap and undo votes are gone, Cor)
+        else StaleCheck();
+    }
+
+    // A client still in a phase long after its deadline has missed the host's next one: every timed phase ends on the
+    // host's clock (HostTick), within a frame of its deadline. Playtest 2026-11-28: a laggy late joiner stayed in the
+    // hunt, seated in their prop, after the round had ended for everyone else. They ask the host to send the game
+    // again, every STALE_ASK seconds while it lasts; logged, so a playtest can find it.
+    const int STALE_MS = 10000;
+    const float STALE_ASK = 10f;
+    float staleAskAt = -99f, resendAt = -99f;
+
+    void StaleCheck()
+    {
+        if (phase == PH_LOBBY || phaseEndMs == 0 || Now - phaseEndMs < STALE_MS || Time.time < staleAskAt) return;
+        staleAskAt = Time.time + STALE_ASK;
+        Warn("phase " + phase + " is " + ((Now - phaseEndMs) / 1000) + " s past its end here: asking the host to send the game again");
+        SendCustomNetworkEvent(NetworkEventTarget.Owner, nameof(HostResend));
+    }
+
+    // (several clients asking at once: one send)
+    public void HostResend()
+    {
+        if (!IsHost || Time.time - resendAt < 2f) return;
+        resendAt = Time.time;
+        RequestSerialization();
     }
 
     float nextReady;
