@@ -274,7 +274,7 @@ public static partial class LobbyBuilder
         // the lock during a round: dims the board, blocks the buttons
         // (Cor, 2026-11-29: "much more detailed") the veil shows the round live: the phase and its clock, the map's build
         // with a bar while it loads, the map, the players and the round's catches (PHPanel.LiveRefresh fills it)
-        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, new Color(0.06f, 0.06f, 0.09f, 0.9f));
+        var veil = Img(cv, "Veil", P(600, 220), new Vector2(PW, 440), null, new Color(0.06f, 0.06f, 0.09f, 1f));   // (solid: the board under it is not in use during a round)
         veil.raycastTarget = true;
         var vt = veil.transform;
         var hg = Img(vt, "Hourglass", new Vector2(-530, 160), new Vector2(64, 64), Icon("hourglass"), Color.white);
