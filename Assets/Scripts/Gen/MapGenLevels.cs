@@ -44,14 +44,8 @@ public partial class MapGen
                 case GenData.Z_BARN: return 200;
                 default: return 0;
             }
-        // (generator 26, Cor: no basements turned up in a playtest; they were on a quarter of the M maps)
-        switch (zone)
-        {
-            case GenData.Z_HOUSE: return 420;
-            case GenData.Z_WAREHOUSE: return 450;
-            case GenData.Z_DINER: return 400;
-            default: return 0;
-        }
+        // generator 34 (Cor: remove basements): none; the draw stays so the upper floors fall as before
+        return 0;
     }
 
     // the site's doorway on edge d of cell c, either side of it: its kind, -1 none
