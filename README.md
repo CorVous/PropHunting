@@ -12,3 +12,18 @@ Ambient, fog, sun and the hallway light level are continuous across the slide in
 
 `crossing_compare.png`: the last frame before the slide and 5 frames after it, before and after the fix. In the
 white rooms the TV spill is faint, so the logs are the clearer evidence; the dip is easier to see in the dark rooms.
+
+## Follow-up (2026-11-29): hallway colours, TV screen edges
+
+`same-spot/`: at the slide, the same camera spot is rendered in four directions (ahead / right / behind / left) the
+frame before and the frame after, with chance repaints off; columns before | after | difference x8. White forward
+crossing (area 0 -> 1) and dark backward crossing (area 25 -> 24): only the walls' slow line animation and the
+editor's ClientSim panel differ (the slide frame is a long one in the editor, so the lines creep a little). Every
+nearby surface's tone, tint, paint and wall effect also logged identical in both copies.
+`dark_backward_tv_lights_off_4dir.png`: the same spot with the TV lights gone, as they were for 9 frames before the
+fix in bbc1ac4.
+
+`tv/`: Cor saw the TV mesh clip into the CRT screen at its edges. The old screen was a simple dome wider than the
+bezel's opening that sank up to 2.5 mm behind the TV's own curved glass near its edges, so the glass and bezel
+poked through. The screen now follows the glass's front surface 1.5 mm in front of it, 1 mm inside the opening.
+`tv_edges_before_after.png`, grazing close-ups `after_edge_closeup_room1.png` / `room48`, and the glass map.
