@@ -124,6 +124,7 @@ public class PHReplay : UdonSharpBehaviour
     GameObject[] arrow; MaterialPropertyBlock arrowBlock;
     GameObject[] outline;
     const float ARROW_TOP = -0.8f, ARROW_TIP = -1.5f, ARROW_HALF = 0.45f;   // under the name's middle (map metres)
+    const float OUTLINE_W = 0.0015f;      // the outline's width (world metres; PHMiniMap's hiding spots used 0.004)
 
     void Start()
     {
@@ -191,6 +192,7 @@ public class PHReplay : UdonSharpBehaviour
         t.SetParent(prop[i].transform, false);
         t.localPosition = Vector3.zero; t.localRotation = Quaternion.identity; t.localScale = Vector3.one;
         arrowBlock.SetColor("_Color", colour[i]);
+        arrowBlock.SetFloat("_Width", OUTLINE_W);   // (a thin rim: the table's props are a centimetre or two)
         MeshRenderer[] rs = ol.GetComponentsInChildren<MeshRenderer>(true);
         for (int r = 0; r < rs.Length; r++)
         {
