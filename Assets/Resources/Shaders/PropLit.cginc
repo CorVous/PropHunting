@@ -7,6 +7,10 @@
 #include "UnityLightingCommon.cginc"
 #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
 #include "PipCut.cginc"
+#if defined(PH_HOLO)
+#include "Holo.cginc"
+float _HoloBorn, _HoloBase, _HoloScale;   // (PropHunt/LitHolo: per copy, by property block: its birth, its foot's world y, the table's scale)
+#endif
 
 UNITY_INSTANCING_BUFFER_START(Props)
     UNITY_DEFINE_INSTANCED_PROP(fixed4, _Color)
@@ -201,6 +205,9 @@ fixed4 frag (v2f i) : SV_Target
         c = lerp(c, float3(1.0, 0.86, 0.35), (0.28 + 0.6 * rim * rim) * pulse);
     }
     if (cutRim > 0.5) c = PipCutRim();
+    #if defined(PH_HOLO)
+    c = Holo((i.worldPos.y - _HoloBase) / max(_HoloScale, 1e-4), _HoloBorn, i.pos.xy, c);
+    #endif
     fixed4 col = fixed4(c, 1);
     UNITY_APPLY_FOG(i.fogCoord, col);
     return col;
