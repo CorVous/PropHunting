@@ -9,7 +9,8 @@ using VRCSceneDescriptor = VRC.SDK3.Components.VRCSceneDescriptor;
 using VRCStation = VRC.SDK3.Components.VRCStation;
 using Mobility = VRC.SDKBase.VRCStation.Mobility;
 
-// Builds the world's fixed objects in the open scene (menu PropHunt > Build world scene). Everything it makes
+// The generator the world scene was first made with (Main.unity is now the source and is edited in place: Cor,
+// 2026-12-03). It builds the fixed objects in the open scene (menu PropHunt > Rebuild > Whole world scene). Everything it makes
 // lives under "World"; running it again replaces that. The map objects (MapGenUdon, MapBuilderUdon, prefabs)
 // come from PropHunt > Bake prop prefabs, which this runs first if they are missing.
 //   VRCWorld          the scene descriptor, spawning in the lobby
@@ -32,7 +33,7 @@ public static class WorldSceneBuilder
     const int SLOTS = 32;
 
     // the credits board alone, after CREDITS.md changes (the open scene's lobby keeps everything else)
-    [MenuItem("PropHunt/Rebuild credits board")]
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits)
     public static void RebuildCredits()
     {
         var lobby = GameObject.Find("World/Lobby");
@@ -50,7 +51,7 @@ public static class WorldSceneBuilder
         LobbyBuilder.BuildCredits(lobby, new Vector3(-7.9f, 2.58f, RoomD / 2 - 0.12f), Quaternion.identity, 0.0036f);
     }
 
-    [MenuItem("PropHunt/Build world scene")]
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits). Not run by any save, build, export or upload
     public static void Build()
     {
         if (Object.FindObjectOfType<MapBuilderUdon>(true) == null) PropPrefabBaker.Bake();

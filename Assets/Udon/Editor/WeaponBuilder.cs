@@ -16,8 +16,8 @@ public static class WeaponBuilder
     const string MESHES = GEN + "Weapons.asset";
     const string WEAR = GEN + "WeaponWear.asset";
 
-    [MenuItem("PropHunt/Build weapons")]
-    static void Menu()
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits)
+    public static void Menu()
     {
         var game = Object.FindObjectOfType<PHGame>(true);
         var local = Object.FindObjectOfType<PHLocal>(true);

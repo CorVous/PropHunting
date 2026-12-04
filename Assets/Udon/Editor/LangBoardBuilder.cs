@@ -91,7 +91,7 @@ public static partial class LobbyBuilder
 public static class LangBoardMenu
 {
     // the language board alone, in the open scene (where WorldSceneBuilder.Build puts it), then the text bake
-    [MenuItem("PropHunt/Rebuild language board")]
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits)
     public static void Rebuild()
     {
         var lobby = GameObject.Find("World/Lobby");

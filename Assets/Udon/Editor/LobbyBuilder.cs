@@ -696,7 +696,7 @@ public static partial class LobbyBuilder
     }
 
     // the match screen alone, in the open scene (where BuildPanel puts it), then the text bake
-    [MenuItem("PropHunt/Rebuild match screen")]
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits)
     public static void RebuildVeil()
     {
         var panel = Object.FindObjectOfType<PHPanel>(true);

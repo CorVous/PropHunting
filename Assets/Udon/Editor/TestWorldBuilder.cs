@@ -10,8 +10,9 @@ using VRC.SDKBase.Editor;
 
 // Local multi-client tests (as PropHunt Station Lab did): the world scene with a PHTestPilot that plays every
 // client by itself, exported as a .vrcw for Tools/Launch-Clients.ps1. The result path goes to
-// PropHunt_last_build.txt ("OK" and the path, or "FAILED" and the error). Build world scene again afterwards for
-// a normal world (it drops the pilot).
+// PropHunt_last_build.txt ("OK" and the path, or "FAILED" and the error). The open scene is exported as it is
+// (Main.unity is the source, edited in place: nothing is rebuilt first); the pilot is added for the export and
+// taken out again afterwards.
 public static class TestWorldBuilder
 {
     const string ResultFile = "PropHunt_last_build.txt";
@@ -22,15 +23,23 @@ public static class TestWorldBuilder
         try
         {
             File.WriteAllText(ResultFile, "RUNNING");
-            WorldSceneBuilder.Build();
             var game = UnityEngine.Object.FindObjectOfType<PHGame>(true);
+            if (game == null) throw new Exception("no world scene open (Assets/Scenes/Main.unity)");
+            foreach (var old in UnityEngine.Object.FindObjectsOfType<PHTestPilot>(true)) UnityEngine.Object.DestroyImmediate(old.gameObject);
             var go = new GameObject("TestPilot");
             go.transform.SetParent(game.transform.parent, false);
             var pilot = go.AddUdonSharpComponent<PHTestPilot>();
             pilot.game = game; pilot.local = game.local;
             UdonSharpEditorUtility.CopyProxyToUdon(pilot);
             EditorSceneManager.SaveScene(game.gameObject.scene);
-            string path = Export();
+            string path;
+            try { path = Export(); }
+            finally
+            {
+                // the scene goes back to the world as it was (an upload refuses a scene with the pilot: PrePublishCheck)
+                UnityEngine.Object.DestroyImmediate(go);
+                EditorSceneManager.SaveScene(game.gameObject.scene);
+            }
             File.WriteAllText(ResultFile, "OK\n" + path);
             Debug.Log("[prophunt] exported the test world: " + path);
         }
@@ -41,7 +50,7 @@ public static class TestWorldBuilder
         }
     }
 
-    // The world as it is (no pilot: you play it yourself), exported for Tools/Launch-Clients.ps1: a local test
+    // The world as it is, unchanged (no pilot: you play it yourself), exported for Tools/Launch-Clients.ps1: a local test
     // in the real client, on the desktop or in VR (-VR). The lobby's DEBUG plaque starts a round alone.
     [MenuItem("PropHunt/Export world for a local test")]
     public static void ExportPlain()
@@ -49,9 +58,8 @@ public static class TestWorldBuilder
         try
         {
             File.WriteAllText(ResultFile, "RUNNING");
-            WorldSceneBuilder.Build();
-            MapGenTableBaker.Bake();
             var game = UnityEngine.Object.FindObjectOfType<PHGame>(true);
+            if (game == null) throw new Exception("no world scene open (Assets/Scenes/Main.unity)");
             EditorSceneManager.SaveScene(game.gameObject.scene);
             string path = Export();
             File.WriteAllText(ResultFile, "OK\n" + path);

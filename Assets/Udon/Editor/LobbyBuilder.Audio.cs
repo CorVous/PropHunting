@@ -120,7 +120,7 @@ public static partial class LobbyBuilder
 public static class AudioBoardMenu
 {
     // the audio board alone, in the open scene (where WorldSceneBuilder.Build puts it), then the text bake
-    [MenuItem("PropHunt/Rebuild audio board")]
+    // menu: SceneGenerators (PropHunt > Rebuild, replacing hand edits)
     public static void Rebuild()
     {
         var lobby = GameObject.Find("World/Lobby");
