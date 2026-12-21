@@ -1,0 +1,14 @@
+{
+  "own_asmdefs": ["Assets/Scripts"],
+  "own_assemblies": ["PropHunt"],
+  "never_commit": {
+    "Assets/Bakery/*": "Bakery is a paid asset and must not be shared.",
+    "Assets/Editor/x64/*": "This belongs to Bakery, a paid asset that must not be shared."
+  },
+  "max_synced_fields": {
+    "Assets/Udon/Scripts/PHSlot.cs": {
+      "max": 27,
+      "why": "On 2026-11-22 a 28th silently stopped all slot sync in the real client. Pack the value into an existing field."
+    }
+  }
+}
