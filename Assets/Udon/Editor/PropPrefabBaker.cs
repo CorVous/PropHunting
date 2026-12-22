@@ -31,33 +31,7 @@ public static class PropPrefabBaker
         AssetDatabase.Refresh();
         LoadModels();
         FixModels();
-        // faces of one model that lie in one plane and flicker: the smaller patch is lifted off it (ZFight)
-        float fought = 0f; int nFought = 0;
-        for (int m = 0; m < mesh.Length; m++)
-        {
-            if (mesh[m] == null) continue;
-            float a = ZFight.Declash(mesh[m]);
-            // layers of three: what was lifted may meet the next layer
-            for (int pass = 0; pass < 3 && a > 1e-4f && ZFight.Scan(mesh[m]) > 1e-4f; pass++) ZFight.Declash(mesh[m]);
-            if (a > 1e-4f) { fought += a; nFought++; bounds[m] = mesh[m].bounds; }
-        }
-        // against the floor (ZFight.ScanScene found these on every map): a model's upward faces in its base plane
-        // (the inside of an open box, a flower's leaves, a placemat) lay in the floor's plane and flickered. They sit
-        // 6 mm up; a flat thing (a rug, a carpet) has its top 10 mm up, over the base faces of what stands on it.
-        for (int m = 0; m < mesh.Length; m++)
-        {
-            if (mesh[m] == null || bounds[m].min.y > 0.002f || bounds[m].min.y < -0.002f) continue;
-            Vector3[] v = mesh[m].vertices; Vector3[] nr = mesh[m].normals;
-            bool flat = bounds[m].size.y < 0.03f, any = false;
-            for (int i = 0; i < v.Length; i++)
-            {
-                if (nr[i].y < 0.9f) continue;
-                float want = flat ? 0.010f : 0.006f;
-                if (flat ? v[i].y < want : v[i].y < 0.002f) { v[i].y = want; any = true; }
-            }
-            if (any) { mesh[m].vertices = v; mesh[m].RecalculateBounds(); bounds[m] = mesh[m].bounds; }
-        }
-        Debug.Log("[prophunt] z-fighting faces separated in " + nFought + " models (" + (fought * 1e4f).ToString("0") + " cm2)");
+        Settle();
         Harmonise();
         MakeShade();
 
@@ -117,6 +91,85 @@ public static class PropPrefabBaker
         MapBuilderBaker.Assign(prefabs, fencePrefab, mat, bounds[fm], railPrefab, fixtures, decor, partMesh, partOpening, partBody, skyPrefabs, starDome, moonPrefab, cages);
         Debug.Log("[prophunt] baked " + mesh.Length + " meshes and " + prefabs.Length + " prop prefabs");
         Debug.Log("[prophunt] fitted colliders: " + fitProps + " props, " + fitBoxes + " boxes (" + fitSingle + " props of one box)");
+    }
+
+    static void Settle()
+    {
+        // faces of one model that lie in one plane and flicker: the smaller patch is lifted off it (ZFight)
+        float fought = 0f; int nFought = 0;
+        for (int m = 0; m < mesh.Length; m++)
+        {
+            if (mesh[m] == null) continue;
+            float a = ZFight.Declash(mesh[m]);
+            // layers of three: what was lifted may meet the next layer
+            for (int pass = 0; pass < 3 && a > 1e-4f && ZFight.Scan(mesh[m]) > 1e-4f; pass++) ZFight.Declash(mesh[m]);
+            if (a > 1e-4f) { fought += a; nFought++; bounds[m] = mesh[m].bounds; }
+        }
+        // against the floor (ZFight.ScanScene found these on every map): a model's upward faces in its base plane
+        // (the inside of an open box, a flower's leaves, a placemat) lay in the floor's plane and flickered. They sit
+        // 6 mm up; a flat thing (a rug, a carpet) has its top 10 mm up, over the base faces of what stands on it.
+        for (int m = 0; m < mesh.Length; m++)
+        {
+            if (mesh[m] == null || bounds[m].min.y > 0.002f || bounds[m].min.y < -0.002f) continue;
+            Vector3[] v = mesh[m].vertices; Vector3[] nr = mesh[m].normals;
+            bool flat = bounds[m].size.y < 0.03f, any = false;
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (nr[i].y < 0.9f) continue;
+                float want = flat ? 0.010f : 0.006f;
+                if (flat ? v[i].y < want : v[i].y < 0.002f) { v[i].y = want; any = true; }
+            }
+            if (any) { mesh[m].vertices = v; mesh[m].RecalculateBounds(); bounds[m] = mesh[m].bounds; }
+        }
+        Debug.Log("[prophunt] z-fighting faces separated in " + nFought + " models (" + (fought * 1e4f).ToString("0") + " cm2)");
+    }
+
+    // Only the props of models_handmade.bytes (Tools/make_handmade.py), put into the baked assets in place: their
+    // meshes in Models.asset are refilled, their prefabs get colliders fitted to the new shape, then the cages and
+    // the diorama's small copies follow. Every asset keeps its identity, so the scene is not touched.
+    [MenuItem("PropHunt/Update handmade props")]
+    public static void UpdateHandmade()
+    {
+        GenData.Build();
+        LoadModels();
+        var names = new System.Collections.Generic.HashSet<string>(LoadReplacements("PropHunt/models_handmade"));
+        for (int m = 0; m < mesh.Length; m++) if (mesh[m] != null && !names.Contains(mesh[m].name)) mesh[m] = null;
+        FixModels(); Settle(); Harmonise();
+        var made = mesh; int nMesh = 0, before = 0, after = 0;
+        foreach (var o in AssetDatabase.LoadAllAssetsAtPath(OUT + "/Models.asset"))
+        {
+            var bm = o as Mesh;
+            if (bm == null || !names.Contains(bm.name)) continue;
+            Mesh src = System.Array.Find(made, x => x != null && x.name == bm.name);
+            before += bm.vertexCount; after += src.vertexCount; nMesh++;
+            bm.Clear();
+            bm.vertices = src.vertices; bm.normals = src.normals; bm.colors32 = src.colors32; bm.triangles = src.triangles;
+            bm.RecalculateBounds();
+            EditorUtility.SetDirty(bm);
+        }
+        if (nMesh != names.Count) throw new Exception("Models.asset has " + nMesh + " of the " + names.Count + " handmade models: run Bake prop prefabs");
+        fitCache.Clear();
+        var only = new GameObject[GenData.nDefs];
+        var log = new System.Text.StringBuilder();
+        for (int d = 0; d < GenData.nDefs; d++)
+        {
+            int model = GenData.defModel[d];
+            if (mesh[model] == null) continue;
+            string path = OUT + "/Props/" + d.ToString("000") + "_" + GenData.defId[d] + ".prefab";
+            var go = PrefabUtility.LoadPrefabContents(path);
+            var old = go.GetComponents<BoxCollider>();
+            int had = old.Length;
+            foreach (var c in old) UnityEngine.Object.DestroyImmediate(c);
+            BuildColliders(go, d, model, GenData.defScale[d] / 1000f);
+            log.Append(' ').Append(GenData.defId[d]).Append(' ').Append(had).Append("->").Append(go.GetComponents<BoxCollider>().Length);
+            PrefabUtility.SaveAsPrefabAsset(go, path);
+            PrefabUtility.UnloadPrefabContents(go);
+            only[d] = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
+        AssetDatabase.SaveAssets();
+        RebakeCages();
+        DioramaMiniBaker.Bake(only);
+        Debug.Log("[prophunt] handmade props: " + nMesh + " models, " + before + " -> " + after + " vertices; colliders:" + log);
     }
 
     static GameObject MakePrefab(int def, Material mat)
@@ -775,7 +828,6 @@ public static class PropPrefabBaker
 
     // Small corrections to the models as they come from the packs (Cor's playtest):
     //   crop_carrot, crop_turnip: the root stood on the ground; it goes into it (the leaves and its shoulder show)
-    //   gen_laundrybasket: the lining's top lay in the rim's plane and flickered; it sits a little lower
     //   dungeon_chair: faced +X, not +Z like every other seat; turned a quarter (Cor: chairs did not face the table)
     static void FixModels()
     {
@@ -788,17 +840,6 @@ public static class PropPrefabBaker
                 Vector3[] v = mesh[m].vertices;
                 float sink = bounds[m].size.y * 0.4f;
                 for (int i = 0; i < v.Length; i++) v[i].y -= sink;
-                mesh[m].vertices = v; mesh[m].RecalculateBounds(); bounds[m] = mesh[m].bounds;
-            }
-            else if (n == "gen_laundrybasket")
-            {
-                Vector3[] v = mesh[m].vertices; Color32[] c = mesh[m].colors32;
-                float top = bounds[m].max.y;
-                for (int i = 0; i < v.Length; i++)
-                {
-                    bool lining = c[i].r == 214 && c[i].g == 182 && c[i].b == 138;
-                    if (lining && v[i].y > 0.35f) v[i].y -= 0.008f;
-                }
                 mesh[m].vertices = v; mesh[m].RecalculateBounds(); bounds[m] = mesh[m].bounds;
             }
             else if (n == "dungeon_chair")
@@ -865,19 +906,22 @@ public static class PropPrefabBaker
             bounds[m] = mesh[m].bounds;
             pivot[m] = Vector3.zero; parent[m] = -1;
         }
-        LoadReplacements();
+        LoadReplacements("PropHunt/models_quaternius");
+        LoadReplacements("PropHunt/models_handmade");
     }
 
     // Quaternius models that take the place of props once made in code (Tools/make_quaternius.py writes the file in
     // the format of models.bytes). Each has the name of the model it replaces and lies inside that model's bounds.
     // A model with a new name and a parent is one more door of that parent (the wardrobe's left leaf): it is added
     // after GenModels' models, so it has no index in the generator's tables.
-    static void LoadReplacements()
+    // models_handmade.bytes (Tools/make_handmade.py) is read the same way after it. Returns the names it holds.
+    static System.Collections.Generic.List<string> LoadReplacements(string file)
     {
-        var asset = Resources.Load<TextAsset>("PropHunt/models_quaternius");
-        if (asset == null) return;
+        var names = new System.Collections.Generic.List<string>();
+        var asset = Resources.Load<TextAsset>(file);
+        if (asset == null) return names;
         byte[] b = asset.bytes;
-        if (b[0] != 'P' || b[1] != 'H' || b[2] != 'M' || b[3] != '1') throw new Exception("models_quaternius.bytes: bad header");
+        if (b[0] != 'P' || b[1] != 'H' || b[2] != 'M' || b[3] != '1') throw new Exception("" + file + ": bad header");
         int p = 4;
         int n = BitConverter.ToInt32(b, p); p += 4;
         for (int k = 0; k < n; k++)
@@ -906,7 +950,7 @@ public static class PropPrefabBaker
             if (m < 0)
             {
                 int pi = par.Length == 0 ? -1 : Array.IndexOf(GenModels.Name, par);
-                if (pi < 0) throw new Exception("models_quaternius.bytes: no model named " + name);
+                if (pi < 0) throw new Exception("" + file + ": no model named " + name);
                 m = mesh.Length;
                 Array.Resize(ref mesh, m + 1); Array.Resize(ref bounds, m + 1); Array.Resize(ref pivot, m + 1); Array.Resize(ref parent, m + 1);
                 parent[m] = pi;
@@ -917,7 +961,9 @@ public static class PropPrefabBaker
             var bd = new Bounds(); bd.SetMinMax(mn, mx);
             me.bounds = bd;
             mesh[m] = me; bounds[m] = bd; pivot[m] = piv;
+            names.Add(name);
         }
+        return names;
     }
 
     // ------------------------------------------------------------------ generated models (vertex colours, base at y 0)

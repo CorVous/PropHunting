@@ -92,8 +92,8 @@ Cars `SportsCar`), the tyre stack (Zombie Apocalypse Kit `Wheels_Stack`), the wa
 `Closet`, legs shortened, its two doors made to open) and the warehouse rack (LowPoly Modular Sci-Fi Environments
 `Props_Shelf_Tall`, three of its five boards kept and moved to the old rack's heights).
 
-Twelve small props are still simple shapes made for this project in the packs' style (owner decision Z5), because no
-pack on the mirror has them: the tool wall, trough, mailbox, watering can, garden tap, mop, broom, garden shed, laundry
+Twelve small props were modelled for this project in the packs' style (`Tools/make_handmade.py`), because no pack on the
+mirror has them: the tool wall, trough, mailbox, watering can, garden tap, mop, broom, garden shed, laundry
 basket, folded towels, pair of shoes and fuel pump. The sounds are the packs' own .ogg files, used as stand-ins.
 
 Other assets, under other licences:
